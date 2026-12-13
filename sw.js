@@ -1,8 +1,8 @@
 // Jain Pathshala service worker.
 // RELEASE: har nayi release par sirf VERSION badal dein (jaise 'v3') — users ko apne aap update milega.
-const VERSION='v6';
+const VERSION='v5';
 const V='jp-'+VERSION;
-const SHELL=['./','index.html','prabhavana.html','theme.css','config.js','manifest.json','logo.png','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
+const SHELL=['./','index.html','parent-registration.html','parent-approvals.html','config.js','manifest.json','logo.png','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 // New version downloads in background; it waits until the page tells it to take over (SKIP_WAITING).
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))));});
 self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting();});

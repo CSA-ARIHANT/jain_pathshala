@@ -523,7 +523,6 @@ body.mode-landing .app-main{max-width:1560px;padding:18px;}
 #installBtn{display:none;}
 @media all and (display-mode:standalone){body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}html,body{overscroll-behavior-y:none;}}
 </style>
-<link rel="stylesheet" href="theme.css?v=6">
 </head>
 <body>
 <header class="app-header">
@@ -622,7 +621,7 @@ const TX={
   copy:'© {y} श्री अरिहन्त विकास समिति. सर्वाधिकार सुरक्षित.',panchang_link:'जैन पंचांग के लिए क्लिक करें',
   addr_line:'🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏',
   n_dash:'डैशबोर्ड',n_students:'विद्यार्थी',n_teachers:'शिक्षक',n_awcount:'पुरस्कार संख्या',n_monthly:'मासिक पुरस्कार',n_settings:'सेटिंग्स / Reset',n_pin:'PIN बदलें',n_poster:'पोस्टर',n_logout:'लॉगआउट',n_att:'उपस्थिति व रेटिंग',n_rank:'रैंकिंग',n_mypin:'मेरा PIN',
-  welcome:'जय जिनेन्द्र सा,',admin_role:'प्रशासक',teacher_role:'शिक्षक',teacher_sub:'जैन पाठशाला — साझा कक्षा',academic:'शैक्षणिक माह',
+  welcome:'नमस्ते,',admin_role:'प्रशासक',teacher_role:'शिक्षक',teacher_sub:'जैन पाठशाला — साझा कक्षा',academic:'शैक्षणिक माह',
   t_students:'कुल विद्यार्थी',t_new:'{n} इस माह नए',t_att:'उपस्थिति (पिछली कक्षा)',t_att_today:'आज की उपस्थिति',t_att_last:'पिछली कक्षा की उपस्थिति',t_rat:'दी गई रेटिंग',t_rat_sub:'इस माह',t_teachers:'कुल शिक्षक',t_teachers_sub:'सक्रिय शिक्षक',
   recent:'हाल के विद्यार्थी',view_all:'सभी देखें',c_name:'नाम',c_age:'उम्र',c_gender:'लिंग',c_parent:'अभिभावक',c_status:'स्थिति',male:'बालक',female:'बालिका',active:'सक्रिय',inactive:'निष्क्रिय',no_students:'कोई विद्यार्थी नहीं।',
   qa_t:'शिक्षक जोड़ें',qa_t_s:'नया शिक्षक पंजीकरण',qa_s:'विद्यार्थी सूची',qa_s_s:'सभी विद्यार्थी देखें',qa_a:'पुरस्कार चुनें',qa_a_s:'मासिक विजेता',qa_w:'WhatsApp संदेश',qa_w_s:'अभिभावकों को सूचना',
@@ -899,6 +898,7 @@ async function showLanding(){
             <button class="role r-teacher" onclick="showTeacherLogin()"><span class="ri">${ic('cap')}</span><b>${tx('r_teacher')}</b><small>${tx('r_teacher_s')}</small></button>
             <button class="role r-parent" onclick="showParentSearch()"><span class="ri">${ic('users')}</span><b>${tx('r_parent')}</b><small>${tx('r_parent_s')}</small></button>
           </div>
+          <a href="parent-registration.html" class="btn btn-gold btn-w" style="margin-top:14px;text-decoration:none;">📝 नए विद्यार्थी का प्रवेश आवेदन</a>
         </div>
         <div class="lp-sec">${ic('shield')}<span>${tx('secure')}</span></div>
       </div>
@@ -1253,6 +1253,7 @@ async function showAdmin(){
         {k:'wa',icon:'chat',label:'WhatsApp',fn:"atab('wa')"},
         {k:'rs',icon:'gear',label:tx('n_settings'),fn:"atab('rs')"},
         {k:'pin',icon:'key',label:tx('n_pin'),fn:"atab('pin')"},
+        {icon:'clipboard',label:'प्रवेश आवेदन',href:'parent-approvals.html'},
         {icon:'image',label:tx('n_poster'),href:'prabhavana.html'},
         {k:'lo',icon:'power',label:tx('n_logout'),fn:'logout()'}
       ],'at')}
@@ -2022,6 +2023,7 @@ async function showTeacher(){
         {k:'ap',icon:'calcheck',label:tx('n_att'),fn:"ttab('ap')"},
         {k:'r',icon:'trophy',label:tx('n_rank'),fn:"ttab('r')"},
         {k:'pin',icon:'key',label:tx('n_mypin'),fn:'mTeacherChangePin()'},
+        {icon:'clipboard',label:'प्रवेश आवेदन',href:'parent-approvals.html'},
         {k:'lo',icon:'power',label:tx('n_logout'),fn:'logout()'}
       ],'tt')}
       <section class="sh-main">

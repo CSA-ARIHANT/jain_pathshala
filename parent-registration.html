@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c4a6e"><title>विद्यार्थी प्रवेश आवेदन | जैन पाठशाला</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icons/favicon-32.png">
+<script src="config.js"></script>
+<style>
+:root{--navy:#0c1a2e;--blue:#075985;--sky:#e0f2fe;--line:#a9d5f4;--gold:#f59e0b;--ink:#173653}
+*{box-sizing:border-box}body{margin:0;padding:22px 14px 44px;font:15px/1.55 'Segoe UI','Noto Sans Devanagari',system-ui,sans-serif;color:var(--ink);background:radial-gradient(circle at 10% 0%,#fff 0,transparent 38%),linear-gradient(145deg,#e0f2fe,#8dc8ee 58%,#3b8fd0);min-height:100vh}
+.wrap{max-width:760px;margin:auto}.head{background:linear-gradient(135deg,#0c4a6e,#075985);color:#fff;border:1px solid rgba(255,255,255,.35);border-bottom:4px solid var(--gold);border-radius:22px;padding:22px;box-shadow:0 16px 36px #124d7c33}
+.brand{display:flex;align-items:center;gap:14px}.brand img{width:62px;height:62px;object-fit:contain;background:#fff;border-radius:16px;padding:5px}.brand h1{font-size:23px;margin:0;color:#fcd34d}.brand p{margin:3px 0 0;color:#d9efff}.intro{margin:18px 0 0;color:#eaf7ff}
+.card{margin-top:16px;background:#ffffffd9;border:1px solid #fff;border-radius:20px;padding:22px;box-shadow:0 12px 30px #14517d24;backdrop-filter:blur(14px)}
+h2{margin:0 0 14px;color:#075985;font-size:18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:5px}.wide{grid-column:1/-1}label{font-size:13px;font-weight:700;color:#294b68}input,select,textarea{width:100%;border:1px solid #b8d8ef;border-radius:11px;background:#fff;padding:11px 12px;font:inherit;color:#16324b;min-width:0}input:focus,select:focus,textarea:focus{outline:2px solid #38a5f0;outline-offset:1px}small.hint{color:#617d95}.btn{border:0;border-radius:12px;padding:13px 20px;background:linear-gradient(160deg,#fcd34d,#f59e0b);color:#102a40;font-weight:800;font-size:15px;box-shadow:0 4px 0 #b45309;cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}.notice{padding:12px;border-radius:12px;background:#e0f2fe;color:#164b72;margin-bottom:14px}.msg{display:none;padding:14px;border-radius:12px;margin-top:14px}.msg.ok{display:block;background:#dcfce7;color:#166534}.msg.err{display:block;background:#fee2e2;color:#991b1b}.required{color:#b91c1c}.footer{text-align:center;color:#174b72;font-size:12px;margin:18px 0}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.head{padding:17px}.brand h1{font-size:19px}.brand img{width:52px;height:52px}.card{padding:17px}}
+</style></head>
+<body><main class="wrap">
+<header class="head"><div class="brand"><img src="logo.png" alt="जैन पाठशाला लोगो" onerror="this.style.display='none'"><div><h1>जैन पाठशाला</h1><p>विद्यार्थी प्रवेश आवेदन</p></div></div><p class="intro">कृपया नीचे अपने बच्चे की जानकारी सावधानीपूर्वक भरें। आवेदन की जाँच के बाद ही विद्यार्थी का नाम पाठशाला प्रबंधन प्रणाली में जोड़ा जाएगा।</p></header>
+<form id="form" class="card">
+<div class="notice">🔒 आपकी जानकारी केवल प्रवेश प्रक्रिया के लिए उपयोग की जाएगी। आवेदन जमा होने के बाद Admin / Teacher द्वारा सत्यापन किया जाएगा।</div>
+<h2>विद्यार्थी की जानकारी</h2>
+<div class="grid">
+<div class="field"><label>विद्यार्थी का नाम <span class="required">*</span></label><input name="name" maxlength="100" required autocomplete="name"></div>
+<div class="field"><label>लिंग <span class="required">*</span></label><select name="salutation" required><option value="">चुनें</option><option value="Mr">बालक</option><option value="Ms">बालिका</option></select></div>
+<div class="field"><label>जन्म तिथि</label><input type="date" name="dob"></div>
+<div class="field"><label>कक्षा / आयु समूह</label><input name="class" maxlength="40" placeholder="जैसे: कक्षा 3"></div>
+<div class="field"><label>गोत्र</label><input name="gotra" maxlength="100"></div>
+<div class="field"><label>रक्त समूह</label><select name="blood_group"><option value="">ज्ञात नहीं / चुनें</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select></div>
+<div class="field"><label>स्कूल का नाम</label><input name="school_name" maxlength="150"></div>
+<div class="field"><label>ईमेल</label><input name="email" type="email" maxlength="150"></div>
+</div>
+<h2 style="margin-top:24px">अभिभावक की जानकारी</h2>
+<div class="grid">
+<div class="field"><label>पिता का नाम</label><input name="father_name" maxlength="120"></div>
+<div class="field"><label>पिता का मोबाइल</label><input name="father_phone" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10 अंकों का मोबाइल"></div>
+<div class="field"><label>माता का नाम</label><input name="mother_name" maxlength="120"></div>
+<div class="field"><label>माता का मोबाइल</label><input name="mother_phone" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10 अंकों का मोबाइल"></div>
+<div class="field wide"><label>पता</label><textarea name="address" rows="2" maxlength="500"></textarea></div>
+<div class="field wide"><label>अतिरिक्त जानकारी / संदेश</label><textarea name="parent_note" rows="3" maxlength="1000"></textarea></div>
+</div>
+<!-- Honeypot field for basic bot filtering -->
+<div style="position:absolute;left:-10000px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<div style="margin-top:20px"><button class="btn" id="submit" type="submit">आवेदन जमा करें</button></div>
+<div id="message" class="msg" role="status" aria-live="polite"></div>
+</form><div class="footer">🙏 श्री अरिहंत विकास सेवा समिति · जैन पाठशाला, भीलवाड़ा 🙏</div>
+</main>
+<script>
+const endpoint=SUPABASE_URL+'/functions/v1/parent-registration';
+const form=document.getElementById('form'),btn=document.getElementById('submit'),msg=document.getElementById('message');
+form.addEventListener('submit',async e=>{
+ e.preventDefault();msg.className='msg';msg.textContent='';
+ const d=Object.fromEntries(new FormData(form).entries());
+ if(!d.father_phone&&!d.mother_phone){msg.className='msg err';msg.textContent='कृपया पिता या माता का मोबाइल नंबर अवश्य भरें।';return;}
+ if(d.website){return;}
+ d.action='submit';btn.disabled=true;btn.textContent='जमा किया जा रहा है…';
+ try{
+  const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify(d)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'आवेदन जमा नहीं हो सका।');
+  form.reset();msg.className='msg ok';msg.textContent='✅ आपका आवेदन सफलतापूर्वक जमा हो गया है। आवेदन संख्या: '+j.reference+'. Admin / Teacher की जाँच और स्वीकृति के बाद ही विद्यार्थी का नाम पाठशाला में जोड़ा जाएगा।';
+ }catch(err){msg.className='msg err';msg.textContent='❌ '+err.message;}
+ finally{btn.disabled=false;btn.textContent='आवेदन जमा करें';}
+});
+</script></body></html>
