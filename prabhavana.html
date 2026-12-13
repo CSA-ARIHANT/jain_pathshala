@@ -76,6 +76,8 @@ nav button[aria-selected="true"]{background:linear-gradient(160deg,#38bdf8,#0369
 .btn.primary{background:linear-gradient(160deg,#fcd34d,#f59e0b);color:#0c1a2e;border-color:#b45309;box-shadow:0 3px 0 #b45309;font-weight:700}
 th{background:rgba(190,224,250,.8)}
 html.dark th{background:rgba(30,72,122,.85)}
+.chip{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;background:rgba(255,255,255,.16);color:#bae6fd;border:1px solid rgba(186,230,253,.5);border-radius:99px;padding:2px 10px}
+.chip[data-bad="1"]{color:#fcd34d;border-color:#fcd34d}
 </style>
 </head>
 <body>
@@ -84,6 +86,7 @@ html.dark th{background:rgba(30,72,122,.85)}
   <header>
     <p style="margin:0 0 8px"><a href="index.html" style="color:var(--accent);font-weight:500">← जैन पाठशाला</a></p>
     <h1>Prabhavana Poster Prompts</h1>
+    <span id="syncChip" class="chip">⏳ सिंक हो रहा है…</span>
     <p class="sub">श्री अरिहंत विकास सेवा समिति. The master table drives every prompt. Pick a week, copy the prompt, paste it into ChatGPT image generation.</p>
   </header>
   <nav role="tablist" id="tabs">
@@ -136,7 +139,7 @@ html.dark th{background:rgba(30,72,122,.85)}
   <section id="tab-master" class="stack" hidden>
     <div class="panel">
       <div class="head">
-        <div><h2>मासिक आवंटन</h2><p class="sub">Master list. Edit any cell. Use — for an empty slot. Changes save in this browser and feed the weekly prompts.</p></div>
+        <div><h2>मासिक आवंटन</h2><p class="sub">Master list. Edit any cell. Use — for an empty slot. Changes save to the cloud (mobile + PC stay in sync) and feed the weekly prompts.</p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="addRow">Add month</button><button class="btn" id="resetRows">Reset to original</button></div>
       </div>
       <div class="tablebox"><table><thead><tr><th>माह</th><th>प्रार्थना (रविवार)</th><th>जैन पाठशाला (शनिवार)</th><th>मासिक पुरस्कार (4 विद्यार्थी)</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -162,6 +165,7 @@ html.dark th{background:rgba(30,72,122,.85)}
 </div>
 <div class="toast" id="toast" hidden></div>
 
+<script src="config.js"></script>
 <script>
 const KEY='avss-prabhavana-v1';
 const MONTHS=['जनवरी','फरवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'];
@@ -254,8 +258,50 @@ IMPORTANT: Hindi text must be reproduced exactly as provided below. Do NOT chang
 let S; // state
 function defaults(){const t={};TEXT_FIELDS.forEach(f=>t[f[0]]=f[2]);return{rows:DEF_ROWS.map(r=>r.slice()),text:t,styles:Object.assign({},DEF_STYLES)}}
 function load(){const d=defaults();try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){if(Array.isArray(j.rows))d.rows=j.rows;Object.assign(d.text,j.text||{});Object.assign(d.styles,j.styles||{})}}catch(e){}return d}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 S=load();
+// ---- cloud sync (Supabase table poster_data, row id=1) ----
+const API=(typeof SUPABASE_URL!=='undefined')?SUPABASE_URL+'/rest/v1/poster_data':null;
+const HD=API?{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'}:{};
+const DIRTY=KEY+'-dirty',TSK=KEY+'-ts';
+let pend=null,pushing=false,serverTs=null;try{serverTs=localStorage.getItem(TSK)}catch(e){}
+function setSync(t,bad){const c=document.getElementById('syncChip');if(c){c.textContent=t;c.dataset.bad=bad?'1':''}}
+function cacheLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){cacheLocal();try{localStorage.setItem(DIRTY,'1')}catch(e){}
+  if(!API)return;setSync('⏳ सेव हो रहा है…');clearTimeout(pend);pend=setTimeout(()=>{pend=null;push()},800)}
+async function push(){
+  if(!API)return;if(pushing){pend=setTimeout(()=>{pend=null;push()},500);return}
+  pushing=true;
+  try{
+    const ts=new Date().toISOString();
+    const r=await fetch(API,{method:'POST',headers:{...HD,Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:1,data:S,updated_at:ts})});
+    if(!r.ok)throw new Error(r.status);
+    serverTs=ts;try{localStorage.setItem(TSK,ts);localStorage.removeItem(DIRTY)}catch(e){}
+    setSync('☁️ सेव हो गया — सभी डिवाइस पर');
+  }catch(e){setSync(String(e.message)==='404'?'⚠️ Supabase में poster_data table नहीं बनी':'📴 ऑफलाइन — नेट आने पर सेव होगा',true)}
+  pushing=false;
+}
+function mergeData(j){const d=defaults();if(j){if(Array.isArray(j.rows))d.rows=j.rows;Object.assign(d.text,j.text||{});Object.assign(d.styles,j.styles||{})}return d}
+async function pull(initial){
+  if(!API)return;
+  if(pend||pushing)return;
+  let dirty=false;try{dirty=!!localStorage.getItem(DIRTY)}catch(e){}
+  if(dirty){push();return}                                  // unsent local edits go first
+  const a=document.activeElement;
+  if(!initial&&a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return; // don't disturb typing
+  try{
+    const r=await fetch(API+'?id=eq.1&select=data,updated_at',{headers:HD});
+    if(!r.ok)throw new Error(r.status);
+    const rows=await r.json();
+    if(!rows.length){if(initial){save()}return}              // first ever use: seed server with current data
+    const row=rows[0];
+    if(row.updated_at===serverTs&&!initial)return;
+    if(row.updated_at!==serverTs||initial){
+      S=mergeData(row.data);cacheLocal();serverTs=row.updated_at;try{localStorage.setItem(TSK,serverTs)}catch(e){}
+      if(window._ready){renderRows();renderText();if(initial){fillS();fillP()}else{build()}buildM()}
+    }
+    setSync('☁️ सिंक — सभी डिवाइस पर');
+  }catch(e){setSync(String(e.message)==='404'?'⚠️ Supabase में poster_data table नहीं बनी':'📴 ऑफलाइन — सेव किया डेटा दिख रहा है',true)}
+}
 
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -446,5 +492,9 @@ $('refillS').onclick=fillS;$('refillP').onclick=fillP;
 
 renderRows();renderText();
 $('weekDate').value=iso(nextSaturday());setWeek($('weekDate').value);
+window._ready=true;
+pull(true);setInterval(()=>pull(false),20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull(false)});
+window.addEventListener('online',()=>pull(false));window.addEventListener('focus',()=>pull(false));
 </script>
 </body></html>
