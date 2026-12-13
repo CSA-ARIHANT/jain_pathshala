@@ -1,0 +1,2 @@
+[functions.parent-registration]
+verify_jwt = false

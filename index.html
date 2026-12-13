@@ -1253,7 +1253,7 @@ async function showAdmin(){
         {k:'wa',icon:'chat',label:'WhatsApp',fn:"atab('wa')"},
         {k:'rs',icon:'gear',label:tx('n_settings'),fn:"atab('rs')"},
         {k:'pin',icon:'key',label:tx('n_pin'),fn:"atab('pin')"},
-        {icon:'clipboard',label:'प्रवेश आवेदन',href:'parent-approvals.html'},
+        {k:'pa',icon:'clipboard',label:'प्रवेश आवेदन',fn:'showParentApprovals()'},
         {icon:'image',label:tx('n_poster'),href:'prabhavana.html'},
         {k:'lo',icon:'power',label:tx('n_logout'),fn:'logout()'}
       ],'at')}
@@ -1457,8 +1457,39 @@ async function showAdmin(){
   }catch(e){setMain(`<div class="alert alert-err">Error: ${e.message}</div>`);}
 }
 
+// Parent admission approvals are shown inside the logged-in dashboard (same tab).
+// The approval page retains its own server-verified Admin/Teacher PIN check.
+function showParentApprovals(){
+  const main=document.querySelector('.sh-main');
+  if(!main)return;
+  if(!window._paHiddenChildren){
+    window._paHiddenChildren=Array.from(main.children);
+    window._paHiddenChildren.forEach(el=>el.classList.add('hidden'));
+  }
+  let panel=document.getElementById('parentApprovalsPanel');
+  if(!panel){
+    panel=document.createElement('section');
+    panel.id='parentApprovalsPanel';
+    panel.className='panel-glass';
+    panel.style.cssText='padding:14px;min-height:75vh;';
+    panel.innerHTML='<div class="flex justify-between items-center flex-wrap gap-2 mb-3"><div class="section-title" style="margin:0;">📝 प्रवेश आवेदन</div><button class="btn btn-ghost btn-sm" onclick="closeParentApprovals()">← डैशबोर्ड पर वापस जाएँ</button></div><iframe title="प्रवेश आवेदन स्वीकृति" src="parent-approvals.html" style="display:block;width:100%;height:calc(100vh - 190px);min-height:620px;border:0;border-radius:16px;background:transparent;"></iframe>';
+    main.appendChild(panel);
+  }
+  panel.classList.remove('hidden');
+  document.querySelectorAll('.sb-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById((ME?.role==='admin'?'at-':'tt-')+'pa')?.classList.add('active');
+}
+function closeParentApprovals(){
+  const panel=document.getElementById('parentApprovalsPanel');
+  if(panel)panel.classList.add('hidden');
+  (window._paHiddenChildren||[]).forEach(el=>el.classList.remove('hidden'));
+  window._paHiddenChildren=null;
+  if(ME?.role==='admin')atab('d');
+  else if(ME?.role==='teacher')ttab('s');
+}
+
 function atab(t){
-  ['d','t','s','aw','mn','wa','rs','pin'].forEach(x=>{
+  ['d','t','s','aw','mn','wa','rs','pin','pa'].forEach(x=>{
     document.getElementById('at-'+x)?.classList.toggle('active',x===t);
     document.getElementById('ap-'+x)?.classList.toggle('hidden',x!==t);
   });
@@ -2023,7 +2054,7 @@ async function showTeacher(){
         {k:'ap',icon:'calcheck',label:tx('n_att'),fn:"ttab('ap')"},
         {k:'r',icon:'trophy',label:tx('n_rank'),fn:"ttab('r')"},
         {k:'pin',icon:'key',label:tx('n_mypin'),fn:'mTeacherChangePin()'},
-        {icon:'clipboard',label:'प्रवेश आवेदन',href:'parent-approvals.html'},
+        {k:'pa',icon:'clipboard',label:'प्रवेश आवेदन',fn:'showParentApprovals()'},
         {k:'lo',icon:'power',label:tx('n_logout'),fn:'logout()'}
       ],'tt')}
       <section class="sh-main">
@@ -2116,7 +2147,7 @@ async function loadTeacherRankings(){
 }
 
 function ttab(t){
-  ['s','ap','r'].forEach(x=>{
+  ['s','ap','r','pa'].forEach(x=>{
     document.getElementById('tt-'+x)?.classList.toggle('active',x===t);
     document.getElementById('tp-'+x)?.classList.toggle('hidden',x!==t);
   });

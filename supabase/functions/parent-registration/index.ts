@@ -1,0 +1,138 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const allowedOrigins = new Set([
+  "https://csa-arihant.github.io",
+  "http://localhost:8000",
+  "http://127.0.0.1:8000",
+]);
+function cors(origin: string | null) {
+  const allow = origin && allowedOrigins.has(origin) ? origin : "https://csa-arihant.github.io";
+  return {
+    "Access-Control-Allow-Origin": allow,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+function reply(body: unknown, status = 200, origin: string | null = null) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { ...cors(origin), "Content-Type": "application/json" },
+  });
+}
+const clean = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
+const phoneOk = (v: string) => !v || /^[6-9]\d{9}$/.test(v);
+
+async function verifyActor(body: any) {
+  const role = body.role;
+  const pin = clean(body.pin, 4);
+  if (!/^\d{4}$/.test(pin)) throw new Error("Invalid PIN");
+  if (role === "admin") {
+    const { data, error } = await db.from("admin_config").select("pin").limit(1).maybeSingle();
+    if (error || !data || String(data.pin) !== pin) throw new Error("Admin PIN verification failed");
+    return { role: "admin" as const, name: "Admin" };
+  }
+  if (role === "teacher") {
+    const teacherId = clean(body.teacher_id, 80);
+    if (!teacherId) throw new Error("Please select a teacher");
+    const { data, error } = await db.from("teachers")
+      .select("id,salutation,name,pin").eq("id", teacherId).maybeSingle();
+    if (error || !data || String(data.pin) !== pin) throw new Error("Teacher PIN verification failed");
+    return { role: "teacher" as const, name: `${data.salutation ?? ""} ${data.name ?? ""}`.trim() };
+  }
+  throw new Error("Only Admin or Teacher can review applications");
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405, origin);
+
+  try {
+    const body = await req.json();
+    const action = clean(body.action, 20);
+
+    if (action === "submit") {
+      // Honeypot field; silently reject automated form submissions.
+      if (clean(body.website, 200)) return reply({ ok: true, reference: "received" }, 200, origin);
+
+      const name = clean(body.name, 100);
+      const salutation = clean(body.salutation, 2);
+      const fatherPhone = clean(body.father_phone, 10);
+      const motherPhone = clean(body.mother_phone, 10);
+      if (!name || !["Mr", "Ms"].includes(salutation)) {
+        return reply({ error: "Student name and gender are required" }, 400, origin);
+      }
+      if (!fatherPhone && !motherPhone) {
+        return reply({ error: "At least one parent mobile number is required" }, 400, origin);
+      }
+      if (!phoneOk(fatherPhone) || !phoneOk(motherPhone)) {
+        return reply({ error: "Enter a valid 10-digit Indian mobile number" }, 400, origin);
+      }
+      const email = clean(body.email, 150);
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return reply({ error: "Enter a valid email address" }, 400, origin);
+      }
+      const dob = clean(body.dob, 10);
+      if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+        return reply({ error: "Invalid date of birth" }, 400, origin);
+      }
+
+      const payload = {
+        salutation, name, dob: dob || null, class: clean(body.class, 40) || null,
+        gotra: clean(body.gotra, 100) || null, blood_group: clean(body.blood_group, 3) || null,
+        school_name: clean(body.school_name, 150) || null, email: email || null,
+        father_name: clean(body.father_name, 120) || null, father_phone: fatherPhone || null,
+        mother_name: clean(body.mother_name, 120) || null, mother_phone: motherPhone || null,
+        address: clean(body.address, 500) || null, parent_note: clean(body.parent_note, 1000) || null,
+      };
+      const { data, error } = await db.from("parent_registration_requests")
+        .insert(payload).select("id,created_at").single();
+      if (error) throw error;
+      return reply({ ok: true, reference: String(data.id).slice(0, 8).toUpperCase() }, 201, origin);
+    }
+
+    if (["list", "approve", "reject"].includes(action)) {
+      const actor = await verifyActor(body);
+      if (action === "list") {
+        const { data, error } = await db.from("parent_registration_requests")
+          .select("id,salutation,name,dob,class,gotra,blood_group,school_name,email,father_name,father_phone,mother_name,mother_phone,address,parent_note,status,created_at")
+          .eq("status", "pending").order("created_at", { ascending: true }).limit(200);
+        if (error) throw error;
+        return reply({ requests: data ?? [] }, 200, origin);
+      }
+      const requestId = clean(body.request_id, 50);
+      if (!/^[0-9a-f-]{36}$/i.test(requestId)) {
+        return reply({ error: "Invalid application reference" }, 400, origin);
+      }
+      if (action === "approve") {
+        const { data, error } = await db.rpc("approve_parent_registration", {
+          p_request_id: requestId, p_reviewed_by: actor.name, p_reviewed_role: actor.role,
+        });
+        if (error) throw error;
+        return reply({ ok: true, result: data }, 200, origin);
+      }
+      const { data: current, error: readError } = await db.from("parent_registration_requests")
+        .select("id,status").eq("id", requestId).maybeSingle();
+      if (readError || !current) throw new Error("Application not found");
+      if (current.status !== "pending") throw new Error("Application is no longer pending");
+      const { error } = await db.from("parent_registration_requests").update({
+        status: "rejected", reviewed_by: actor.name, reviewed_role: actor.role,
+        reviewed_at: new Date().toISOString(),
+      }).eq("id", requestId).eq("status", "pending");
+      if (error) throw error;
+      return reply({ ok: true }, 200, origin);
+    }
+
+    return reply({ error: "Unknown action" }, 400, origin);
+  } catch (err) {
+    console.error("parent-registration error:", err);
+    const message = err instanceof Error ? err.message : "Unexpected server error";
+    return reply({ error: message }, 400, origin);
+  }
+});
