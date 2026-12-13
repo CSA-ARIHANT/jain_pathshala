@@ -1204,20 +1204,21 @@ function pkey(k,role){
 
 async function verifyPin(pin,role){
   try{
+    const teacher_id=role==='teacher'?document.getElementById('tSel')?.value:null;
+    if(role==='teacher'&&!teacher_id){pinErr('पहले नाम चुनें।');return;}
+    const response=await fetch(SUPABASE_URL+'/functions/v1/parent-registration',{
+      method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},
+      body:JSON.stringify({action:'login',role,pin,teacher_id})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(response.status===429){pinErr(result.error||'बहुत अधिक गलत प्रयास। कृपया प्रतीक्षा करें।');return;}
+    if(!response.ok||!result.ok){pinErr(result.error||'गलत PIN।');return;}
     if(role==='admin'){
-      const data=await dbGet('admin_config?select=pin&limit=1');
-      if(data&&data.length&&data[0].pin===pin){
-        saveMe({role:'admin'});document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('liveClock')?.classList.remove('hidden');showAdmin();
-      } else pinErr();
+      saveMe({role:'admin'});document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('liveClock')?.classList.remove('hidden');showAdmin();
     } else {
-      const tid=document.getElementById('tSel')?.value;
-      if(!tid){pinErr('पहले नाम चुनें।');return;}
-      const data=await dbGet('teachers?id=eq.'+tid+'&pin=eq.'+pin+'&limit=1');
-      if(data&&data.length){
-        saveMe({role:'teacher',data:data[0]});document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('liveClock')?.classList.remove('hidden');showTeacher();
-      } else pinErr();
+      saveMe({role:'teacher',data:result.teacher});document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('liveClock')?.classList.remove('hidden');showTeacher();
     }
-  }catch(e){pinErr('Error: '+e.message);}
+  }catch(e){pinErr('Login error: '+e.message);}
 }
 function pinErr(msg){
   const el=document.getElementById('perr');
@@ -1253,7 +1254,7 @@ async function showAdmin(){
         {k:'wa',icon:'chat',label:'WhatsApp',fn:"atab('wa')"},
         {k:'rs',icon:'gear',label:tx('n_settings'),fn:"atab('rs')"},
         {k:'pin',icon:'key',label:tx('n_pin'),fn:"atab('pin')"},
-        {k:'pa',icon:'clipboard',label:'प्रवेश आवेदन',fn:'showParentApprovals()'},
+        {k:'pa',icon:'application',label:'प्रवेश आवेदन',fn:'showParentApprovals()'},
         {icon:'image',label:tx('n_poster'),href:'prabhavana.html'},
         {k:'lo',icon:'power',label:tx('n_logout'),fn:'logout()'}
       ],'at')}
@@ -2054,7 +2055,7 @@ async function showTeacher(){
         {k:'ap',icon:'calcheck',label:tx('n_att'),fn:"ttab('ap')"},
         {k:'r',icon:'trophy',label:tx('n_rank'),fn:"ttab('r')"},
         {k:'pin',icon:'key',label:tx('n_mypin'),fn:'mTeacherChangePin()'},
-        {k:'pa',icon:'clipboard',label:'प्रवेश आवेदन',fn:'showParentApprovals()'},
+        {k:'pa',icon:'application',label:'प्रवेश आवेदन',fn:'showParentApprovals()'},
         {k:'lo',icon:'power',label:tx('n_logout'),fn:'logout()'}
       ],'tt')}
       <section class="sh-main">

@@ -74,3 +74,7 @@ The landing page also gets a “नए विद्यार्थी का प
 - Add Cloudflare Turnstile or equivalent CAPTCHA and edge-function rate limiting before advertising the public form broadly.
 - Parent contact details and child information are personal data. Share the form only with intended families and restrict access to the Supabase project.
 - This environment cannot deploy to your Supabase project or GitHub account. The backend deployment steps above are required; the URLs will return an error until those steps are completed.
+
+
+## Login IP protection
+Run the updated `supabase/parent-registration.sql` migration in Supabase SQL Editor (it adds `login_ip_guard` and its service-role-only RPC). Redeploy the `parent-registration` Edge Function. The login screen will then enforce a 10-minute IP block after 5 failed PIN attempts, followed by a 24-hour block after 10 further failures from the same IP. A successful login resets that IP counter.

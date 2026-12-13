@@ -28,24 +28,51 @@ function reply(body: unknown, status = 200, origin: string | null = null) {
 const clean = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 const phoneOk = (v: string) => !v || /^[6-9]\d{9}$/.test(v);
 
-async function verifyActor(body: any) {
+async function ipFingerprint(req: Request) {
+  // Supabase's edge gateway supplies the client address in these headers.
+  const raw = (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
+  const bytes = new TextEncoder().encode(raw + "|jain-pathshala-login-guard-v1");
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function guard(req: Request, action: "check" | "failure" | "success") {
+  const hash = await ipFingerprint(req);
+  const { data, error } = await db.rpc("login_ip_guard_action", { p_ip_hash: hash, p_action: action });
+  if (error) throw error;
+  return data as { blocked: boolean; retry_after_seconds?: number; block_level?: number };
+}
+function waitMessage(seconds: number, level = 1) {
+  if (level >= 2 || seconds > 3600) return "इस IP से बार-बार गलत PIN दर्ज हुआ है। सुरक्षा हेतु लॉगिन 24 घंटे के लिए लॉक है।";
+  const mins = Math.max(1, Math.ceil(seconds / 60));
+  return `बहुत अधिक गलत PIN प्रयास। इस IP से लॉगिन ${mins} मिनट बाद उपलब्ध होगा।`;
+}
+
+async function verifyActor(body: any, req: Request) {
+  const state = await guard(req, "check");
+  if (state.blocked) throw new Error(waitMessage(state.retry_after_seconds || 600, state.block_level || 1));
   const role = body.role;
   const pin = clean(body.pin, 4);
-  if (!/^\d{4}$/.test(pin)) throw new Error("Invalid PIN");
+  let actor: { role: "admin" | "teacher"; name: string; teacher?: any } | null = null;
+  if (!/^\d{4}$/.test(pin)) {
+    const failed = await guard(req, "failure");
+    throw new Error(failed.blocked ? waitMessage(failed.retry_after_seconds || 600, failed.block_level || 1) : "Invalid PIN");
+  }
   if (role === "admin") {
     const { data, error } = await db.from("admin_config").select("pin").limit(1).maybeSingle();
-    if (error || !data || String(data.pin) !== pin) throw new Error("Admin PIN verification failed");
-    return { role: "admin" as const, name: "Admin" };
-  }
-  if (role === "teacher") {
+    if (!error && data && String(data.pin) === pin) actor = { role: "admin", name: "Admin" };
+  } else if (role === "teacher") {
     const teacherId = clean(body.teacher_id, 80);
-    if (!teacherId) throw new Error("Please select a teacher");
-    const { data, error } = await db.from("teachers")
-      .select("id,salutation,name,pin").eq("id", teacherId).maybeSingle();
-    if (error || !data || String(data.pin) !== pin) throw new Error("Teacher PIN verification failed");
-    return { role: "teacher" as const, name: `${data.salutation ?? ""} ${data.name ?? ""}`.trim() };
+    if (teacherId) {
+      const { data, error } = await db.from("teachers").select("id,salutation,name,pin").eq("id", teacherId).maybeSingle();
+      if (!error && data && String(data.pin) === pin) actor = { role: "teacher", name: `${data.salutation ?? ""} ${data.name ?? ""}`.trim(), teacher: {id:data.id,salutation:data.salutation,name:data.name} };
+    }
   }
-  throw new Error("Only Admin or Teacher can review applications");
+  if (!actor) {
+    const failed = await guard(req, "failure");
+    throw new Error(failed.blocked ? waitMessage(failed.retry_after_seconds || 600, failed.block_level || 1) : "गलत PIN। कृपया पुनः प्रयास करें।");
+  }
+  await guard(req, "success");
+  return actor;
 }
 
 Deno.serve(async (req) => {
@@ -97,8 +124,13 @@ Deno.serve(async (req) => {
       return reply({ ok: true, reference: String(data.id).slice(0, 8).toUpperCase() }, 201, origin);
     }
 
+    if (action === "login") {
+      const actor = await verifyActor(body, req);
+      return reply({ ok: true, role: actor.role, teacher: actor.teacher || null }, 200, origin);
+    }
+
     if (["list", "approve", "reject"].includes(action)) {
-      const actor = await verifyActor(body);
+      const actor = await verifyActor(body, req);
       if (action === "list") {
         const { data, error } = await db.from("parent_registration_requests")
           .select("id,salutation,name,dob,class,gotra,blood_group,school_name,email,father_name,father_phone,mother_name,mother_phone,address,parent_note,status,created_at")
@@ -133,6 +165,7 @@ Deno.serve(async (req) => {
   } catch (err) {
     console.error("parent-registration error:", err);
     const message = err instanceof Error ? err.message : "Unexpected server error";
-    return reply({ error: message }, 400, origin);
+    const locked = /लॉक|बाद होगा|बाद उपलब्ध|24 घंटे|मिनट बाद/.test(message);
+    return reply({ error: message }, locked ? 429 : 400, origin);
   }
 });
