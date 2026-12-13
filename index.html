@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>जैन पाठशाला</title>
 <meta name="theme-color" content="#1c6fb8">
+<meta name="application-name" content="जैन पाठशाला">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="जैन पाठशाला">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>try{if(localStorage.getItem('jpDark')==='1')document.documentElement.classList.add('dark');}catch(e){}</script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
@@ -487,6 +496,15 @@ textarea:focus{outline:none;border-color:var(--sky-dark);box-shadow:0 0 0 3px rg
 .wa-preview{background:#dcf8c6;border-radius:10px;padding:10px 14px;font-size:13px;white-space:pre-wrap;color:#0c1a2e;border:1px solid #b7e4a0;}
 .wa-sent{opacity:.55;}
 .wa-badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;background:#fee2e2;color:#b91c1c;}
+/* PWA / logo */
+.logo{background:#fff!important;overflow:hidden;padding:0;}
+.logo img{width:100%;height:100%;object-fit:cover;transform:scale(1.28);display:block;}
+.sb-logo img.drop{width:50px;height:50px;border-radius:12px;background:#fff;object-fit:cover;}
+#updBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;max-width:92vw;display:none;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;background:linear-gradient(135deg,#0c4a6e,#075985);color:#fcd34d;border:2px solid #f59e0b;border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);}
+#updBar button{border:none;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;background:linear-gradient(160deg,#fcd34d,#f59e0b);color:#0c1a2e;box-shadow:0 3px 0 #b45309;}
+#updBar button.ghost{background:transparent;color:#bae6fd;box-shadow:none;border:1px solid #bae6fd;}
+#installBtn{display:none;}
+@media all and (display-mode:standalone){body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}html,body{overscroll-behavior-y:none;}}
 </style>
 </head>
 <body>
@@ -495,6 +513,7 @@ textarea:focus{outline:none;border-color:var(--sky-dark);box-shadow:0 0 0 3px rg
   <div class="title-group"><h1 id="hdrTitle">जैन पाठशाला</h1><p id="hdrSub">श्री अरिहन्त विकास समिति</p></div>
   <div id="liveClock" class="hidden" style="margin-left:16px;font-size:12px;white-space:nowrap;"></div>
   <div class="header-right">
+    <button class="btn-logout" id="installBtn" onclick="installApp()" style="margin-right:8px">📲 Install</button>
     <div class="hdr-stats">
       <div>🟢 <span id="lblOnline">अभी ऑनलाइन</span>: <b class="js-online">-</b></div>
       <div>👁️ <span id="lblTotal">कुल विज़िटर</span>: <b class="js-total">-</b></div>
@@ -549,6 +568,7 @@ function ic(n,c){return '<svg class="'+(c||'')+'" viewBox="0 0 24 24" fill="none
 // Water drop logo (no gradients/ids so it renders correctly everywhere)
 const DROP='<svg class="drop" viewBox="0 0 48 56" aria-hidden="true"><path d="M24 3C17 14 7 22 7 34a17 17 0 0 0 34 0C41 22 31 14 24 3z" fill="#2b97ea" stroke="#e3f5ff" stroke-width="1.6"/><path d="M24 3C17 14 7 22 7 34a17 17 0 0 0 10 15.5C10 40 14 22 24 3z" fill="#7fd0ff" opacity=".55"/><path d="M16 34a8 8 0 0 0 6 8" stroke="#fff" stroke-opacity=".85" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
 
+const LOGOIMG='<img class="drop" src="icons/icon-192.png" alt="logo">';
 // Fallback emblem (put your own logo.png next to index.html and it replaces this automatically)
 const EMBLEM='<svg viewBox="0 0 200 150" aria-hidden="true"><g transform="translate(100,118)">'
  +'<ellipse cy="-52" rx="19" ry="52" fill="#2b4fbd" stroke="#fff" stroke-width="2" transform="rotate(-62)"/>'
@@ -620,7 +640,7 @@ function applyChrome(){
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
   set('hdrTitle',tx('jp'));set('hdrSub',tx('brand'));set('lblOnline',tx('online'));set('lblTotal',tx('visitors'));
   set('logoutBtn',tx('n_logout'));set('ftAddr',tx('addr_line'));set('ftPanchang',tx('panchang_link'));set('ftCopy',tx('copy',{y:new Date().getFullYear()}));
-  const lg=document.getElementById('hdrLogo');if(lg&&!lg.firstChild)lg.innerHTML=DROP;
+  const lg=document.getElementById('hdrLogo');if(lg&&!lg.firstChild)lg.innerHTML=LOGOIMG;
   document.querySelectorAll('.js-pills').forEach(e=>e.innerHTML=pillsHTML());
   setCounters();
   if(window._tick)window._tick();
@@ -640,7 +660,7 @@ const AVC=['linear-gradient(160deg,#f0a23a,#c2680d)','linear-gradient(160deg,#27
 function sidebar(items,prefix){
   const mon=new Date().toLocaleDateString(LANG()==='en'?'en-IN':'hi-IN',{month:'long',year:'numeric'});
   const lg=LANG()==='en'?['JAIN','PATHSHALA']:['जैन','पाठशाला'];
-  return '<aside class="sb"><div class="sb-logo">'+DROP+'<div><b>'+lg[0]+'</b><span>'+lg[1]+'</span></div></div><nav class="sb-nav">'
+  return '<aside class="sb"><div class="sb-logo">'+LOGOIMG+'<div><b>'+lg[0]+'</b><span>'+lg[1]+'</span></div></div><nav class="sb-nav">'
    +items.map(i=>i.href
      ?'<a class="sb-item" href="'+i.href+'" target="_blank" rel="noopener">'+ic(i.icon)+'<span>'+i.label+'</span></a>'
      :'<button class="sb-item'+(i.on?' active':'')+'" id="'+prefix+'-'+i.k+'" onclick="'+i.fn+'">'+ic(i.icon)+'<span>'+i.label+'</span></button>').join('')
@@ -3072,6 +3092,40 @@ async function waGroupOpenLink(){
 }
 
 document.getElementById('modalBg').addEventListener('click',function(e){if(e.target===this)closeModal();});
+</script>
+<div id="updBar" role="alert"><span id="updMsg"></span><button id="updNow">अभी अपडेट करें</button><button id="updLater" class="ghost">बाद में</button></div>
+<script>
+// ---- PWA: service worker + install prompt ----
+if('serviceWorker' in navigator){
+  let _reloading=false,_cd=null;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_reloading)return;_reloading=true;location.reload();});
+  function showUpdate(w){
+    const bar=document.getElementById('updBar');if(!bar||bar.dataset.on)return;bar.dataset.on='1';bar.style.display='flex';
+    let n=15;const msg=document.getElementById('updMsg');
+    const apply=()=>{clearInterval(_cd);msg.textContent='⏳ अपडेट हो रहा है…';w.postMessage({type:'SKIP_WAITING'});};
+    const tick=()=>{msg.textContent='🆕 नया वर्शन डाउनलोड हो गया — '+n+' सेकंड में अपडेट होगा';if(n--<=0)apply();};
+    tick();_cd=setInterval(tick,1000);
+    document.getElementById('updNow').onclick=apply;
+    document.getElementById('updLater').onclick=()=>{clearInterval(_cd);bar.style.display='none';msg.textContent='';bar.dataset.on='';};
+  }
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      const watch=w=>w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpdate(w);});
+      if(reg.waiting&&navigator.serviceWorker.controller)showUpdate(reg.waiting);
+      reg.addEventListener('updatefound',()=>reg.installing&&watch(reg.installing));
+      const chk=()=>reg.update().catch(()=>{});
+      setInterval(chk,30*60*1000);
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});
+    }).catch(()=>{});
+  });
+}
+let _dip=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_dip=e;const b=document.getElementById('installBtn');if(b)b.style.display='inline-flex';});
+window.addEventListener('appinstalled',()=>{_dip=null;const b=document.getElementById('installBtn');if(b)b.style.display='none';});
+function installApp(){
+  if(_dip){_dip.prompt();_dip.userChoice.finally(()=>{_dip=null;const b=document.getElementById('installBtn');if(b)b.style.display='none';});return;}
+  alert('iPhone/iPad: Safari में Share ⬆️ दबाएँ → "Add to Home Screen".\nAndroid/PC: Chrome/Edge मेनू (⋮) → "Install app" / "Add to Home screen".');
+}
 </script>
 </body>
 </html>
