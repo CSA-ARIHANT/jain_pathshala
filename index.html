@@ -1216,7 +1216,7 @@ async function verifyPin(pin,role){
     if(role==='admin'){
       saveMe({role:'admin'});document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('liveClock')?.classList.remove('hidden');showAdmin();
     } else {
-      saveMe({role:'teacher',data:result.teacher});document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('liveClock')?.classList.remove('hidden');showTeacher();
+      saveMe({role:'teacher',data:{...result.teacher,pin:String(pin)}});document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('liveClock')?.classList.remove('hidden');showTeacher();
     }
   }catch(e){pinErr('Login error: '+e.message);}
 }
