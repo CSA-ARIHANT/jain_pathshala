@@ -2552,12 +2552,18 @@ async function waDeactivate(id,encName){
 }
 
 async function delStudent(id,name){
-  if(!confirm(`"${name}" को हमेशा के लिए हटाएं?\n\n⚠️ इसकी सारी उपस्थिति, रेटिंग और पुरस्कार रिकॉर्ड भी हट जाएंगे।\nरिकॉर्ड रखना हो तो "Inactive करें" चुनें।`))return;
   try{
-    // delete the student's records first, otherwise the database blocks the delete (foreign key)
-    await dbDelete('attendance?student_id=eq.'+id);
-    await dbDelete('performance?student_id=eq.'+id);
-    await dbDelete('monthly_awards?student_id=eq.'+id);
+    // If the student has any attendance / rating / award data, do NOT delete — only Inactive is allowed
+    const [att,perf,awd]=await Promise.all([
+      dbGet('attendance?student_id=eq.'+id+'&select=id&limit=1'),
+      dbGet('performance?student_id=eq.'+id+'&select=id&limit=1'),
+      dbGet('monthly_awards?student_id=eq.'+id+'&select=id&limit=1')
+    ]);
+    if((att&&att.length)||(perf&&perf.length)||(awd&&awd.length)){
+      alert(`❌ "${name}" का उपस्थिति/रेटिंग डेटा मौजूद है, इसलिए इसे हटाया नहीं जा सकता।\n\nरिकॉर्ड सुरक्षित रखने के लिए "Inactive करें" उपयोग करें।\n(डुप्लीकेट हो तो वही रखें जिसमें डेटा है, और खाली वाला हटाएं।)`);
+      return;
+    }
+    if(!confirm(`"${name}" को हटाएं?`))return;
     await dbDelete('students?id=eq.'+id);
     toast('🗑️ विद्यार्थी हटाया गया');
     showTeacher();
