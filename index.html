@@ -2214,17 +2214,20 @@ function tryOpenMergedSheet(cdId,date){
   loadMergedSheet(cdId,date);
 }
 
-async function loadMergedSheet(cdId,date){
+async function loadMergedSheet(cdId,date,keep){
   const el=document.getElementById('mergedSheetDiv');if(!el)return;
   const stu=(window._stus||[]).filter(s=>s.is_active!==false&&(!s.joining_date||s.joining_date<=date));
   if(!stu.length){el.innerHTML='<div class="empty"><p>इस दिनांक तक कोई विद्यार्थी प्रवेशित नहीं।</p></div>';return;}
-  el.innerHTML='<div class="spinner"></div>';
+  // keep=true → refresh in place (no spinner), so the page doesn't collapse and jump to the top
+  if(!keep)el.innerHTML='<div class="spinner"></div>';
   const my=date.substring(0,7);
   try{
     const exAtt=await dbGet('attendance?class_date_id=eq.'+cdId+'&select=student_id,status,locked,edited_once,arrival_time,departure_time');
     const am={};(exAtt||[]).forEach(r=>am[r.student_id]=r);
     const exPerf=await dbGet('performance?class_date_id=eq.'+cdId+'&select=student_id,rating,locked,edited_once');
     const pm={};(exPerf||[]).forEach(r=>pm[r.student_id]=r);
+    const _sy=window.scrollX!==undefined?window.scrollY:0;
+    const _oldPhoto=keep?document.getElementById('photoBox-'+cdId)?.innerHTML:null;
     el.innerHTML=`<div class="card" style="padding:16px;max-width:760px;margin:0 auto;">
       <div class="card-title">📅 ${fmtDate(date)} — उपस्थिति व रेटिंग</div>
       <div style="font-size:12px;color:#64748b;margin-bottom:12px;">🔒 पहला = उपस्थिति Lock | 🔒 दूसरा = रेटिंग Lock (बटन के बाद, स्टार्स से पहले) | ★1=कमज़ोर ★5=श्रेष्ठ | पहले उपस्थित दर्ज करें, तभी रेटिंग दी जा सकती है</div>
@@ -2275,6 +2278,12 @@ async function loadMergedSheet(cdId,date){
         </div>`;
       }).join('')}
     </div>`;
+    if(keep){
+      // put the existing photo box back right away so the height stays the same, then restore scroll
+      const pb=document.getElementById('photoBox-'+cdId);
+      if(pb&&_oldPhoto)pb.innerHTML=_oldPhoto;
+      window.scrollTo(0,_sy);
+    }
     loadPhotoBox(cdId);
   }catch(e){el.innerHTML='<div class="alert alert-err">Error: '+e.message+'</div>';}
 }
@@ -2323,7 +2332,7 @@ async function markAtt(sid,status,date,my,cdId){
   try{
     const ex=await dbGet('attendance?student_id=eq.'+sid+'&class_date_id=eq.'+cdId+'&select=id,locked,edited_once,arrival_time,departure_time');
     const rec=ex?.[0];
-    if(rec?.locked&&rec?.edited_once){showLockMsg(msgElId);await loadMergedSheet(cdId,date);return;}
+    if(rec?.locked&&rec?.edited_once){showLockMsg(msgElId);await loadMergedSheet(cdId,date,true);return;}
     const newEditedOnce=!!rec;
     const payload={status,locked:true,edited_once:newEditedOnce};
     if(status==='present'){
@@ -2356,11 +2365,11 @@ async function markAtt(sid,status,date,my,cdId){
     if(msgEl)msgEl.innerHTML='';
     toast('उपस्थिति सहेजी ✓',1200);
     // Refresh in background to sync lock state — colors already updated instantly above
-    setTimeout(()=>loadMergedSheet(cdId,date),400);
+    setTimeout(()=>loadMergedSheet(cdId,date,true),400);
   }catch(e){
     console.error('markAtt error:',e);
     showLockMsg(msgElId,'❌ Error: '+e.message);
-    await loadMergedSheet(cdId,date); // revert to actual DB state on error
+    await loadMergedSheet(cdId,date,true); // revert to actual DB state on error
   }
 }
 
@@ -2372,7 +2381,7 @@ async function setRating(sid,my,cdId,r,date){
   const attCheck=await dbGet('attendance?student_id=eq.'+sid+'&class_date_id=eq.'+cdId+'&select=status').catch(()=>null);
   if(attCheck?.[0]?.status!=='present'){
     showLockMsg(msgElId,'⚠️ पहले विद्यार्थी को उपस्थित दर्ज करें, तभी रेटिंग दी जा सकती है।');
-    await loadMergedSheet(cdId,date);
+    await loadMergedSheet(cdId,date,true);
     return;
   }
 
@@ -2383,7 +2392,7 @@ async function setRating(sid,my,cdId,r,date){
   try{
     const ex=await dbGet('performance?student_id=eq.'+sid+'&class_date_id=eq.'+cdId+'&select=id,locked,edited_once');
     const rec=ex?.[0];
-    if(rec?.locked&&rec?.edited_once){showLockMsg(msgElId);await loadMergedSheet(cdId,date);return;}
+    if(rec?.locked&&rec?.edited_once){showLockMsg(msgElId);await loadMergedSheet(cdId,date,true);return;}
     const newEditedOnce=!!rec;
     if(rec&&rec.id){
       const updated=await dbPatch('performance?student_id=eq.'+sid+'&class_date_id=eq.'+cdId,
@@ -2395,11 +2404,11 @@ async function setRating(sid,my,cdId,r,date){
     }
     if(msgEl)msgEl.innerHTML='';
     toast('रेटिंग सहेजी ✓',1200);
-    setTimeout(()=>loadMergedSheet(cdId,date),400);
+    setTimeout(()=>loadMergedSheet(cdId,date,true),400);
   }catch(e){
     console.error('setRating error:',e);
     showLockMsg(msgElId,'❌ Error: '+e.message);
-    await loadMergedSheet(cdId,date);
+    await loadMergedSheet(cdId,date,true);
   }
 }
 
