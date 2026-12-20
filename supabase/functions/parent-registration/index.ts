@@ -1,10 +1,15 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { SignJWT, importPKCS8 } from "https://esm.sh/jose@5.9.6";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+
+// v24: the public address of the website (used to build the class link). Override with the SITE_URL secret if different.
+const SITE_URL = (Deno.env.get("SITE_URL") || "https://csa-arihant.github.io/jain_pathshala").replace(/\/$/, "");
+const classLink = (token: string) => `${SITE_URL}/live-class.html?r=${token}`;
 
 const allowedOrigins = new Set([
   "https://csa-arihant.github.io",
@@ -82,6 +87,63 @@ async function verifyActor(body: any, req: Request) {
   }
   await guard(req, "success");
   return actor;
+}
+
+// ── v23: parent-requested corrections to an existing student's details ──
+const UPDATE_FIELDS: Record<string, number> = {
+  name: 100, dob: 10, class: 40, gotra: 100, blood_group: 3, email: 150,
+  father_name: 120, father_phone: 10, mother_name: 120, mother_phone: 10, address: 500,
+};
+const digits = (v: unknown) => String(v ?? "").replace(/\D/g, "");
+const last4 = (v: unknown) => { const d = digits(v); return d.length >= 4 ? d.slice(-4) : ""; };
+
+// Same check the parent portal uses: last 4 digits of the father's OR mother's registered mobile.
+// If the student has no mobile on record the portal opens directly, so we allow it too —
+// the request still needs Admin/Teacher approval before anything changes.
+async function studentForParent(body: any) {
+  const sid = clean(body.student_id, 60);
+  if (!/^[0-9A-Za-z-]{1,60}$/.test(sid)) throw new Error("Invalid student reference");
+  const { data, error } = await db.from("students")
+    .select("id,name,dob,class,gotra,blood_group,email,father_name,father_phone,mother_name,mother_phone,address")
+    .eq("id", sid).maybeSingle();
+  if (error || !data) throw new Error("विद्यार्थी नहीं मिला।");
+  const f = last4(data.father_phone), m = last4(data.mother_phone);
+  const proof = clean(body.proof, 4);
+  if ((f || m) && !((f && proof === f) || (m && proof === m))) {
+    throw new Error("सत्यापन विफल। कृपया अभिभावक पोर्टल में दोबारा प्रवेश करें।");
+  }
+  return data as Record<string, any>;
+}
+
+// ── v24: JaaS (8x8 Jitsi as a Service) classes with server-signed tokens ──
+// Secrets (Supabase → Edge Functions → Secrets): JAAS_KID = "<AppID>/<KeyID>" exactly as shown on the JaaS
+// "API keys" page, JAAS_PRIVATE_KEY = the downloaded private key (PEM). Neither ever reaches the browser.
+async function signJaasToken(roomName: string, name: string, userId: string, moderator: boolean) {
+  const kid = (Deno.env.get("JAAS_KID") || "").trim();
+  const pem = (Deno.env.get("JAAS_PRIVATE_KEY") || "").replace(/\\n/g, "\n").trim();
+  if (!kid.includes("/") || !pem) throw new Error("ऑनलाइन कक्षा अभी सेट नहीं है (JaaS keys जोड़ना बाकी है)।");
+  const appId = kid.split("/")[0];
+  const key = await importPKCS8(pem, "RS256");
+  const now = Math.floor(Date.now() / 1000);
+  const jwt = await new SignJWT({
+    room: roomName,
+    context: {
+      user: { id: userId, name, avatar: "", email: "", moderator: moderator ? "true" : "false" },
+      features: { livestreaming: "false", recording: "false", "outbound-call": "false", transcription: "false" },
+    },
+  }).setProtectedHeader({ alg: "RS256", kid, typ: "JWT" })
+    .setIssuer("chat").setAudience("jitsi").setSubject(appId)
+    .setNotBefore(now - 30).setIssuedAt(now).setExpirationTime(now + 4 * 60 * 60)
+    .sign(key);
+  return { jwt, appId };
+}
+async function classByToken(token: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(token)) throw new Error("कक्षा का link सही नहीं है।");
+  const { data, error } = await db.from("online_classes")
+    .select("id,title,start_at,duration_minutes,teacher_id,teacher_name,room_token,status")
+    .eq("room_token", token).maybeSingle();
+  if (error || !data || data.status === "cancelled") throw new Error("यह कक्षा उपलब्ध नहीं है (रद्द हो चुकी या link गलत)।");
+  return data as Record<string, any>;
 }
 
 Deno.serve(async (req) => {
@@ -201,7 +263,7 @@ Deno.serve(async (req) => {
       if (error) throw error;
       return reply({
         ok: true,
-        class: { ...data, join_url: `https://meet.jit.si/JainPathshala-${roomToken}` }
+        class: { ...data, join_url: classLink(roomToken) }
       }, 201, origin);
     }
 
@@ -218,7 +280,7 @@ Deno.serve(async (req) => {
       if (error) throw error;
       const classes = (data ?? []).map((c: any) => ({
         ...c,
-        join_url: `https://meet.jit.si/JainPathshala-${c.room_token}`
+        join_url: classLink(c.room_token)
       }));
       return reply({ ok: true, classes }, 200, origin);
     }
@@ -269,6 +331,148 @@ Deno.serve(async (req) => {
         status: "rejected", reviewed_by: actor.name, reviewed_role: actor.role,
         reviewed_at: new Date().toISOString(),
       }).eq("id", requestId).eq("status", "pending");
+      if (error) throw error;
+      return reply({ ok: true }, 200, origin);
+    }
+
+    // ── v23 actions ──
+    if (action === "update_submit") {
+      const st = await studentForParent(body);
+      const raw = body.fields && typeof body.fields === "object" ? body.fields : {};
+      const proposed: Record<string, string> = {};
+      const previous: Record<string, string> = {};
+      for (const [k, max] of Object.entries(UPDATE_FIELDS)) {
+        if (!(k in raw)) continue;
+        const nv = clean(raw[k], max);
+        const ov = String(st[k] ?? "").trim();
+        const same = k.endsWith("_phone") ? nv === digits(ov).slice(-10) : nv === ov;
+        if (same) continue;
+        proposed[k] = nv;
+        previous[k] = ov;
+      }
+      if (!Object.keys(proposed).length) return reply({ error: "कोई बदलाव नहीं मिला।" }, 400, origin);
+      if ("name" in proposed && !proposed.name) return reply({ error: "नाम खाली नहीं हो सकता।" }, 400, origin);
+      if (proposed.dob && !/^\d{4}-\d{2}-\d{2}$/.test(proposed.dob)) return reply({ error: "जन्म तिथि सही नहीं है।" }, 400, origin);
+      if (proposed.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(proposed.email)) return reply({ error: "सही Email दर्ज करें।" }, 400, origin);
+      for (const k of ["father_phone", "mother_phone"]) {
+        if (k in proposed && !phoneOk(proposed[k])) return reply({ error: "10 अंकों का सही मोबाइल नंबर दर्ज करें।" }, 400, origin);
+      }
+      const fp = "father_phone" in proposed ? proposed.father_phone : digits(st.father_phone).slice(-10);
+      const mp = "mother_phone" in proposed ? proposed.mother_phone : digits(st.mother_phone).slice(-10);
+      if (!fp && !mp) return reply({ error: "कम से कम एक अभिभावक का मोबाइल नंबर रखना आवश्यक है।" }, 400, origin);
+
+      const { data: pending } = await db.from("student_update_requests")
+        .select("id").eq("student_id", String(st.id)).eq("status", "pending").limit(1);
+      if (pending && pending.length) {
+        return reply({ error: "पिछला बदलाव अनुरोध अभी स्वीकृति के लिए लंबित है।" }, 400, origin);
+      }
+      const { data, error } = await db.from("student_update_requests").insert({
+        student_id: String(st.id), student_name: st.name, proposed, previous,
+        parent_note: clean(body.parent_note, 500) || null,
+      }).select("id").single();
+      if (error) throw error;
+      return reply({ ok: true, reference: String(data.id).slice(0, 8).toUpperCase() }, 201, origin);
+    }
+
+    if (action === "update_status") {
+      const st = await studentForParent(body);
+      const { data, error } = await db.from("student_update_requests")
+        .select("status,created_at,reviewed_at,rejection_reason")
+        .eq("student_id", String(st.id)).order("created_at", { ascending: false }).limit(1);
+      if (error) throw error;
+      return reply({ ok: true, latest: data?.[0] ?? null }, 200, origin);
+    }
+
+    if (["update_list", "update_approve", "update_reject"].includes(action)) {
+      const actor = await verifyActor(body, req);
+      if (action === "update_list") {
+        const { data, error } = await db.from("student_update_requests")
+          .select("id,student_id,student_name,proposed,previous,parent_note,created_at")
+          .eq("status", "pending").order("created_at", { ascending: true }).limit(200);
+        if (error) throw error;
+        return reply({ requests: data ?? [] }, 200, origin);
+      }
+      const requestId = clean(body.request_id, 50);
+      if (!/^[0-9a-f-]{36}$/i.test(requestId)) return reply({ error: "Invalid request reference" }, 400, origin);
+      if (action === "update_approve") {
+        const { data, error } = await db.rpc("approve_student_update", {
+          p_request_id: requestId, p_reviewed_by: actor.name, p_reviewed_role: actor.role,
+        });
+        if (error) throw error;
+        return reply({ ok: true, result: data }, 200, origin);
+      }
+      const { data: current, error: readError } = await db.from("student_update_requests")
+        .select("id,status").eq("id", requestId).maybeSingle();
+      if (readError || !current) throw new Error("Request not found");
+      if (current.status !== "pending") throw new Error("Request is no longer pending");
+      const { error } = await db.from("student_update_requests").update({
+        status: "rejected", reviewed_by: actor.name, reviewed_role: actor.role,
+        reviewed_at: new Date().toISOString(), rejection_reason: clean(body.reason, 300) || null,
+      }).eq("id", requestId).eq("status", "pending");
+      if (error) throw error;
+      return reply({ ok: true }, 200, origin);
+    }
+
+    // ── v24 actions: JaaS class join + safety reports ──
+    if (action === "live_join") {
+      const c = await classByToken(clean(body.room_token, 50));
+      const start = new Date(c.start_at).getTime();
+      const end = start + Number(c.duration_minutes || 60) * 60000;
+      const roomName = `JainPathshala-${c.room_token}`;
+      let name = clean(body.name, 60);
+      let moderator = false;
+      let userId = crypto.randomUUID();
+      if (clean(body.as, 12) === "moderator") {
+        const actor = await verifyActor(body, req);
+        if (actor.role === "teacher" && actor.teacher?.id !== c.teacher_id) {
+          return reply({ error: "यह कक्षा किसी और शिक्षक की है।" }, 403, origin);
+        }
+        moderator = true;
+        name = actor.name || "शिक्षक";
+        userId = `${actor.role}-${actor.teacher?.id ?? "admin"}`;
+        if (Date.now() < start - 120 * 60000 || Date.now() > end + 120 * 60000) {
+          return reply({ error: "कक्षा का समय नहीं है।" }, 400, origin);
+        }
+      } else {
+        if (!name) return reply({ error: "कृपया अपना नाम लिखें।" }, 400, origin);
+        if (Date.now() < start - 30 * 60000) return reply({ error: "कक्षा अभी शुरू नहीं हुई। कक्षा से 30 मिनट पहले से जुड़ सकते हैं।" }, 400, origin);
+        if (Date.now() > end + 60 * 60000) return reply({ error: "यह कक्षा समाप्त हो चुकी है।" }, 400, origin);
+      }
+      const { jwt, appId } = await signJaasToken(roomName, name, userId, moderator);
+      return reply({ ok: true, jwt, app_id: appId, room: roomName, display_name: name, moderator, title: c.title, teacher: c.teacher_name }, 200, origin);
+    }
+
+    if (action === "incident_submit") {
+      const c = await classByToken(clean(body.room_token, 50));
+      const note = clean(body.note, 500);
+      if (note.length < 3) return reply({ error: "कृपया घटना संक्षेप में लिखें।" }, 400, origin);
+      const since = new Date(Date.now() - 60 * 60000).toISOString();
+      const { count } = await db.from("class_incidents").select("id", { count: "exact", head: true })
+        .eq("class_id", String(c.id)).gte("created_at", since);
+      if ((count ?? 0) >= 30) return reply({ error: "बहुत अधिक रिपोर्ट। कृपया शिक्षक/Admin को सीधे बताएँ।" }, 429, origin);
+      const { error } = await db.from("class_incidents").insert({
+        class_id: String(c.id), class_title: c.title,
+        reporter_name: clean(body.name, 60) || null,
+        reporter_role: clean(body.role, 12) === "teacher" ? "teacher" : "participant", note,
+      });
+      if (error) throw error;
+      return reply({ ok: true }, 201, origin);
+    }
+
+    if (action === "incident_list" || action === "incident_close") {
+      const actor = await verifyActor(body, req);
+      if (action === "incident_list") {
+        const { data, error } = await db.from("class_incidents")
+          .select("id,class_title,reporter_name,reporter_role,note,created_at")
+          .eq("status", "open").order("created_at", { ascending: false }).limit(100);
+        if (error) throw error;
+        return reply({ incidents: data ?? [] }, 200, origin);
+      }
+      const id = clean(body.id, 50);
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "Invalid reference" }, 400, origin);
+      const { error } = await db.from("class_incidents").update({
+        status: "closed", closed_by: actor.name, closed_at: new Date().toISOString(),
+      }).eq("id", id).eq("status", "open");
       if (error) throw error;
       return reply({ ok: true }, 200, origin);
     }

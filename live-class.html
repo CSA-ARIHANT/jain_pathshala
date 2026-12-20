@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c4a6e"><title>ऑनलाइन कक्षा | जैन पाठशाला</title>
+<link rel="icon" href="icons/favicon-32.png"><script src="config.js"></script>
+<style>
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:15px/1.5 'Segoe UI','Noto Sans Devanagari',system-ui,sans-serif;color:#16324b;background:linear-gradient(145deg,#e0f2fe,#8dc8ee 60%,#3b8fd0)}
+.wrap{max-width:520px;margin:auto;padding:20px 14px 40px}
+.head{background:linear-gradient(135deg,#0c4a6e,#075985);color:#fff;border-bottom:4px solid #f59e0b;border-radius:20px;padding:18px;display:flex;gap:14px;align-items:center;box-shadow:0 12px 30px #14517d33}
+.head img{width:60px;height:60px;object-fit:contain;background:#fff;border-radius:14px;padding:4px}
+.head h1{margin:0;font-size:20px;color:#fcd34d}.head p{margin:2px 0 0;color:#d9efff;font-size:13px}
+.card{margin-top:16px;background:#ffffffe0;border:1px solid #fff;border-radius:20px;padding:20px;box-shadow:0 12px 30px #14517d24}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1;border:1.5px solid #b8d8ef;background:#fff;border-radius:11px;padding:10px;font:inherit;font-weight:700;color:#075985;cursor:pointer}
+.tabs button.on{background:#075985;color:#fff;border-color:#075985}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px}
+input,select{width:100%;padding:11px;border:1px solid #b8d8ef;border-radius:10px;font:inherit;background:#fff}
+.btn{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer;background:linear-gradient(160deg,#fcd34d,#f59e0b);color:#102a40;width:100%;margin-top:14px}
+.btn:disabled{opacity:.55}.msg{margin-top:12px;padding:10px;border-radius:10px;background:#e0f2fe;font-size:14px}.err{background:#fee2e2;color:#991b1b}
+.hidden{display:none!important}.rules{font-size:13px;color:#475569;margin-top:14px;line-height:1.7}
+#room{position:fixed;inset:0;display:flex;flex-direction:column;background:#0b1220}
+#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#0c4a6e;color:#fff;border-bottom:3px solid #f59e0b}
+#bar .t{font-weight:800;color:#fcd34d;margin-right:auto;font-size:14px}
+#bar button{border:0;border-radius:9px;padding:8px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:#e0f2fe;color:#075985}
+#bar button.warn{background:#fee2e2;color:#991b1b}
+#jitsi{flex:1;min-height:0}
+#ended{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:#0c4a6e;color:#fff;font-size:18px}
+</style></head><body>
+<div id="joinPage" class="wrap">
+  <header class="head"><img src="logo.png" alt="logo"><div><h1>ऑनलाइन कक्षा</h1><p>श्री अरिहन्त विकास समिति — जैन पाठशाला</p></div></header>
+  <section class="card">
+    <div class="tabs"><button id="tabS" class="on" type="button">👦 विद्यार्थी / अभिभावक</button><button id="tabT" type="button">🧑‍🏫 शिक्षक / Admin</button></div>
+    <div id="boxS"><label>बच्चे का नाम</label><input id="sName" maxlength="60" autocomplete="off" placeholder="जैसे: आरोही जैन"></div>
+    <div id="boxT" class="hidden">
+      <label>भूमिका</label><select id="tRole"><option value="teacher">शिक्षक</option><option value="admin">Admin</option></select>
+      <div id="tPhoneBox"><label>📱 मोबाइल नंबर</label><input id="tPhone" type="tel" inputmode="numeric" maxlength="10"></div>
+      <label>4 अंकों का PIN</label><input id="tPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+    </div>
+    <button class="btn" id="goBtn">कक्षा में जाएँ</button>
+    <div id="msg"></div>
+    <div class="rules">🔒 सुरक्षा नियम: शिक्षक आपको अंदर आने देंगे (Lobby)। शुरू में माइक/कैमरा बंद रहेगा। कोई भी अनुचित बात दिखे तो कक्षा में <b>⚠️ रिपोर्ट</b> बटन दबाएँ।</div>
+  </section>
+</div>
+<div id="room" class="hidden"><div id="bar"><span class="t" id="barTitle">कक्षा</span><span id="teacherBtns" class="hidden" style="display:contents"></span><button class="warn" id="repBtn" type="button">⚠️ रिपोर्ट</button></div><div id="jitsi"></div></div>
+<div id="ended" class="hidden">कक्षा समाप्त हुई। धन्यवाद 🙏<br>आप यह पृष्ठ बंद कर सकते हैं।</div>
+<script>
+const ENDPOINT=SUPABASE_URL+'/functions/v1/parent-registration';
+const $=id=>document.getElementById(id);
+const ROOM=(new URLSearchParams(location.search).get('r')||'').trim();
+let mode='s',api=null,me={name:'',moderator:false};
+async function call(b){const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Request failed');return j;}
+function show(t,cls){$('msg').innerHTML='<div class="msg '+(cls||'')+'">'+String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</div>';}
+function setMode(m){mode=m;$('tabS').classList.toggle('on',m==='s');$('tabT').classList.toggle('on',m==='t');$('boxS').classList.toggle('hidden',m!=='s');$('boxT').classList.toggle('hidden',m!=='t');}
+$('tabS').onclick=()=>setMode('s');$('tabT').onclick=()=>setMode('t');
+$('tRole').onchange=()=>$('tPhoneBox').classList.toggle('hidden',$('tRole').value!=='teacher');
+if(!/^[0-9a-f-]{36}$/i.test(ROOM)){show('यह link सही नहीं है। कृपया शिक्षक से पूरा link दोबारा माँगें।','err');$('goBtn').disabled=true;}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('वीडियो सेवा लोड नहीं हो सकी। इंटरनेट जाँचें।'));document.head.appendChild(s);});}
+$('goBtn').onclick=async()=>{
+  let body={action:'live_join',room_token:ROOM};
+  if(mode==='s'){const n=$('sName').value.trim();if(n.length<2){show('कृपया बच्चे का नाम लिखें।','err');return;}body.name=n;}
+  else{const role=$('tRole').value,pin=$('tPin').value,ph=$('tPhone').value.replace(/\D/g,'');
+    if(!/^\d{4}$/.test(pin)){show('4 अंकों का PIN दर्ज करें।','err');return;}
+    if(role==='teacher'&&!/^[6-9]\d{9}$/.test(ph)){show('10 अंकों का मोबाइल नंबर दर्ज करें।','err');return;}
+    body={...body,as:'moderator',role,pin,...(role==='teacher'?{phone:ph}:{})};}
+  $('goBtn').disabled=true;show('कक्षा खुल रही है…');
+  try{
+    const j=await call(body);
+    await loadScript('https://8x8.vc/'+j.app_id+'/external_api.js');
+    me={name:j.display_name,moderator:j.moderator};
+    $('joinPage').classList.add('hidden');$('room').classList.remove('hidden');$('barTitle').textContent=j.title||'ऑनलाइन कक्षा';
+    const student=['microphone','camera','chat','raisehand','tileview','fullscreen','hangup'];
+    const teacher=['microphone','camera','desktop','chat','raisehand','tileview','participants-pane','security','mute-everyone','mute-video-everyone','fullscreen','hangup','settings'];
+    api=new JitsiMeetExternalAPI('8x8.vc',{roomName:j.app_id+'/'+j.room,jwt:j.jwt,parentNode:$('jitsi'),width:'100%',height:'100%',
+      userInfo:{displayName:j.display_name},
+      configOverwrite:{prejoinConfig:{enabled:true},startWithAudioMuted:true,startWithVideoMuted:!j.moderator,disableDeepLinking:true,disableInviteFunctions:true,subject:j.title||'जैन पाठशाला',toolbarButtons:j.moderator?teacher:student},
+      interfaceConfigOverwrite:{MOBILE_APP_PROMO:false,SHOW_JITSI_WATERMARK:false}});
+    api.addListener('videoConferenceJoined',()=>{if(me.moderator){try{api.executeCommand('toggleLobby',true);}catch(e){}}});
+    api.addListener('readyToClose',()=>{$('room').classList.add('hidden');$('ended').classList.remove('hidden');try{api.dispose();}catch(e){}});
+    if(j.moderator)addTeacherButtons();
+  }catch(e){show(e.message,'err');$('goBtn').disabled=false;}
+};
+function addTeacherButtons(){
+  const box=$('teacherBtns');box.classList.remove('hidden');
+  const mk=(t,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;box.appendChild(b);};
+  mk('🔒 Lobby चालू',()=>api.executeCommand('toggleLobby',true));
+  mk('📹 सबकी Video बंद',()=>api.executeCommand('muteEveryone','video'));
+  mk('🔇 सबका Mic बंद',()=>api.executeCommand('muteEveryone','audio'));
+}
+$('repBtn').onclick=async()=>{
+  const note=prompt('क्या अनुचित / असामान्य दिखा? संक्षेप में लिखें (Admin व शिक्षक को सूचना जाएगी):');
+  if(note===null)return;if(note.trim().length<3){alert('कृपया कुछ विवरण लिखें।');return;}
+  try{await call({action:'incident_submit',room_token:ROOM,name:me.name,role:me.moderator?'teacher':'participant',note:note.trim()});alert('✅ रिपोर्ट भेज दी गई। धन्यवाद।');}catch(e){alert(e.message);}
+};
+</script></body></html>

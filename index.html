@@ -540,7 +540,7 @@ body.mode-landing .app-main{max-width:1560px;padding:18px;}
   </div>
 </header>
 <main class="app-main" id="appMain"><div class="spinner"></div></main>
-<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v22</div></footer>
+<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v24</div></footer>
 <div class="modal-bg hidden" id="modalBg"><div class="modal" id="modalBox"></div></div>
 
 <script src="config.js"></script>
@@ -1261,7 +1261,7 @@ async function showAdmin(){
         {k:'rs',icon:'gear',label:tx('n_settings'),fn:"atab('rs')"},
         {k:'live',icon:'video',label:'ऑनलाइन कक्षा',fn:"atab('live')"},
         {k:'pin',icon:'key',label:tx('n_pin'),fn:"atab('pin')"},
-        {k:'pa',icon:'application',label:'प्रवेश आवेदन',fn:'showParentApprovals()'},
+        {k:'pa',icon:'application',label:'आवेदन, बदलाव व रिपोर्ट',fn:'showParentApprovals()'},
         {icon:'image',label:tx('n_poster'),href:'prabhavana.html'},
         {k:'lo',icon:'power',label:tx('n_logout'),fn:'logout()'}
       ],'at')}
@@ -1369,6 +1369,7 @@ async function showAdmin(){
         <div class="tabs">
           <div class="tab active" id="wsub-i" onclick="waSub('i')">👨‍👩‍👧 अभिभावक (व्यक्तिगत)</div>
           <div class="tab" id="wsub-g" onclick="waSub('g')">👥 पाठशाला ग्रुप</div>
+          <div class="tab" id="wsub-r" onclick="waSub('r')">🖼️ प्रगति रिपोर्ट (Image)</div>
         </div>
 
         <div id="wp-i">
@@ -1404,6 +1405,15 @@ async function showAdmin(){
             <div class="wa-preview" id="waPreview">—</div>
           </div>
           <div id="waListDiv"></div>
+        </div>
+
+        <div id="wp-r" class="hidden">
+          <div class="alert alert-info">🖼️ अभिभावक पोर्टल में जो विवरण दिखता है (उपस्थिति, रेटिंग, पुरस्कार) उसकी <b>सुंदर Image</b> बनाकर अभिभावक को WhatsApp पर भेजें। Image पर <b>समिति का Logo और पंजीयन संख्या</b> अपने-आप लगती है। (मोबाइल नंबर / पता Image में नहीं जाता।)</div>
+          <div class="card">
+            <div class="form-group"><label>🔍 विद्यार्थी / अभिभावक खोजें</label>
+              <input type="text" id="jpRepQ" oninput="jpRepRender()" placeholder="नाम या मोबाइल टाइप करें…"></div>
+            <div id="jpRepList"></div>
+          </div>
         </div>
 
         <div id="wp-g" class="hidden">
@@ -2076,7 +2086,7 @@ async function showTeacher(){
         {k:'r',icon:'trophy',label:tx('n_rank'),fn:"ttab('r')"},
         {k:'live',icon:'video',label:'ऑनलाइन कक्षा',fn:"ttab('live')"},
         {k:'pin',icon:'key',label:tx('n_mypin'),fn:'mTeacherChangePin()'},
-        {k:'pa',icon:'application',label:'प्रवेश आवेदन',fn:'showParentApprovals()'},
+        {k:'pa',icon:'application',label:'आवेदन, बदलाव व रिपोर्ट',fn:'showParentApprovals()'},
         {k:'lo',icon:'power',label:tx('n_logout'),fn:'logout()'}
       ],'tt')}
       <section class="sh-main">
@@ -2093,7 +2103,7 @@ async function showTeacher(){
 
       <div id="tp-live" class="panel-glass hidden">
         <div class="section-title">🎥 ऑनलाइन कक्षा</div>
-        <div class="alert alert-info mb-3">एक शिक्षक अधिकतम 95 मिनट की क्लास शेड्यूल कर सकते हैं। शिक्षक पहले Jitsi लिंक खोलें और Google/GitHub/Facebook से Host के रूप में Sign in करें; उसके बाद ही विद्यार्थियों को लिंक भेजें। शुरुआत में 5 विद्यार्थियों के साथ परीक्षण करें।</div>
+        <div class="alert alert-info mb-3">एक शिक्षक अधिकतम 95 मिनट की क्लास शेड्यूल कर सकते हैं। शिक्षक लिंक खोलकर <b>"शिक्षक / Admin"</b> टैब में अपने मोबाइल+PIN से प्रवेश करें (Google आदि से Sign in की ज़रूरत नहीं)। Lobby अपने-आप चालू रहता है — विद्यार्थियों को पहचानकर <b>Admit</b> करें। कक्षा में कुछ अनुचित दिखे तो ⚠️ रिपोर्ट बटन से सूचना जाती है।</div>
         <div class="card mb-3" style="max-width:620px;">
           <div class="card-title">➕ नई Live Class Schedule करें</div>
           <div class="form-group"><label>कक्षा / विषय का नाम *</label><input id="onlineTitle" maxlength="100" placeholder="जैसे: जैन धर्म – बाल वर्ग"></div>
@@ -2934,7 +2944,7 @@ function maskPhone(phone){
 function gateParentView(sid,fatherPhone,motherPhone){
   const fLast4=(fatherPhone||'').replace(/\D/g,'').slice(-4);
   const mLast4=(motherPhone||'').replace(/\D/g,'').slice(-4);
-  if(!fLast4&&!mLast4){ showParentView(sid); return; } // no phone on record → open directly, avoid lockout
+  if(!fLast4&&!mLast4){ window._pvProof=''; showParentView(sid); return; } // no phone on record → open directly, avoid lockout
   openModal(`
     <h3>🔒 अभिभावक सत्यापन</h3>
     <p style="font-size:13px;color:#64748b;margin-bottom:14px;">पिता या माता के पंजीकृत मोबाइल नंबर के अंतिम 4 अंक दर्ज करें।</p>
@@ -2947,7 +2957,7 @@ function gateParentView(sid,fatherPhone,motherPhone){
 }
 function verifyGate(sid,fLast4,mLast4){
   const val=g('gateInp');
-  if((fLast4&&val===fLast4)||(mLast4&&val===mLast4)){ closeModal(); showParentView(sid); }
+  if((fLast4&&val===fLast4)||(mLast4&&val===mLast4)){ closeModal(); window._pvProof=val; showParentView(sid); }
   else{ merr('gateErr','❌ गलत अंक। पुनः प्रयास करें।'); }
 }
 
@@ -2991,6 +3001,8 @@ async function showParentView(sid){
           ${s.email?`✉️ ${s.email}<br>`:''}
           ${s.address?`🏠 ${s.address}`:''}
         </div>
+        <div id="puStatus" style="margin-bottom:10px;"></div>
+        <button class="btn btn-ghost btn-sm" id="puBtn" style="margin-bottom:14px;" onclick="parentEditReq()">✏️ बच्चे का विवरण सुधारें</button>
         <div class="stat-grid">
           <div class="stat-card"><div class="sc-val">${present}<span style="font-size:14px;"> (${pct}%)</span></div><div class="sc-label">उपस्थिति</div></div>
           <div class="stat-card"><div class="sc-val">${absent}</div><div class="sc-label">अनुपस्थिति</div></div>
@@ -3013,7 +3025,279 @@ async function showParentView(sid){
             <div>${[1,2,3,4,5].map(i=>`<span style="color:${i<=p.rating?'var(--gold)':'#bae6fd'};font-size:18px;">★</span>`).join('')}</div>
           </div>`).join('')||'<p style="color:#64748b;font-size:13px;">कोई रेटिंग नहीं।</p>'}
       </div>`);
+    window._pvStudent=s;loadParentUpdStatus(sid);
   }catch(e){setMain('<div class="alert alert-err">Error: '+e.message+'</div>');}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// v23-A: अभिभावक द्वारा बच्चे का विवरण सुधारने का अनुरोध (Admin/Teacher की स्वीकृति के बाद लागू)
+// ═══════════════════════════════════════════════════════════════
+const PU_ENDPOINT=SUPABASE_URL+'/functions/v1/parent-registration';
+async function puCall(body){
+  const r=await fetch(PU_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'Request failed');
+  return j;
+}
+async function loadParentUpdStatus(sid){
+  const box=document.getElementById('puStatus'),btn=document.getElementById('puBtn');
+  if(!box)return;
+  try{
+    const j=await puCall({action:'update_status',student_id:sid,proof:window._pvProof||''});
+    const l=j.latest;if(!l)return;
+    const recent=l.reviewed_at&&(Date.now()-new Date(l.reviewed_at).getTime())<7*864e5;
+    if(l.status==='pending'){
+      box.innerHTML='<div class="alert alert-warn" style="font-size:13px;">⏳ आपका विवरण-सुधार अनुरोध ('+esc(new Date(l.created_at).toLocaleDateString('en-IN'))+') स्वीकृति के लिए लंबित है।</div>';
+      if(btn)btn.classList.add('hidden');
+    }else if(l.status==='approved'&&recent){
+      box.innerHTML='<div class="alert alert-ok" style="font-size:13px;">✅ आपका विवरण-सुधार अनुरोध स्वीकृत हो गया — ऊपर नया विवरण दिख रहा है।</div>';
+    }else if(l.status==='rejected'&&recent){
+      box.innerHTML='<div class="alert alert-err" style="font-size:13px;">❌ आपका विवरण-सुधार अनुरोध स्वीकार नहीं हुआ'+(l.rejection_reason?': '+esc(l.rejection_reason):'')+'। आप दोबारा अनुरोध भेज सकते हैं।</div>';
+    }
+  }catch(e){/* status is optional; button still works */}
+}
+function parentEditReq(){
+  const s=window._pvStudent;if(!s)return;
+  const v=x=>esc(x||'');
+  openModal(`
+    <h3>✏️ बच्चे का विवरण सुधारें</h3>
+    <div class="alert alert-info mb-3" style="padding:8px 12px;font-size:12px;">आपके बदलाव <b>तुरंत लागू नहीं होंगे</b> — पाठशाला के Admin / शिक्षक की स्वीकृति के बाद ही रिकॉर्ड में बदलेंगे। जो बदलना हो सिर्फ़ वही बदलें।</div>
+    <div class="form-group"><label>बच्चे का नाम *</label><input type="text" id="pun" value="${v(s.name)}"></div>
+    <div class="form-row">
+      <div class="form-group"><label>पिता का नाम</label><input type="text" id="pufn" value="${v(s.father_name)}"></div>
+      <div class="form-group"><label>📱 पिता मोबाइल</label><input type="tel" id="pufp" value="${v(s.father_phone)}" maxlength="10" inputmode="numeric"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>माता का नाम</label><input type="text" id="pumn" value="${v(s.mother_name)}"></div>
+      <div class="form-group"><label>📱 माता मोबाइल</label><input type="tel" id="pump" value="${v(s.mother_phone)}" maxlength="10" inputmode="numeric"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>जन्म तिथि</label><input type="date" id="pud" value="${v(s.dob)}"></div>
+      <div class="form-group"><label>कक्षा</label><input type="text" id="puc" value="${v(s.class)}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>गोत्र</label><input type="text" id="pug" value="${v(s.gotra)}"></div>
+      <div class="form-group"><label>Blood Group</label><select id="pubg"><option value="">--</option>${['A+','A-','B+','B-','O+','O-','AB+','AB-'].map(b=>`<option ${s.blood_group===b?'selected':''}>${b}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-group"><label>Email</label><input type="email" id="pue" value="${v(s.email)}"></div>
+    <div class="form-group"><label>पता</label><input type="text" id="pua" value="${v(s.address)}"></div>
+    <div class="form-group"><label>संदेश (वैकल्पिक)</label><input type="text" id="punote" maxlength="300" placeholder="जैसे: नया मोबाइल नंबर / स्कूल बदला"></div>
+    <div id="puerr"></div>
+    <div class="flex gap-3 mt-3">
+      <button class="btn btn-gold btn-w" id="puSend" onclick="submitParentEdit()">📨 स्वीकृति हेतु भेजें</button>
+      <button class="btn btn-ghost" onclick="closeModal()">रद्द</button>
+    </div>`);
+}
+async function submitParentEdit(){
+  const s=window._pvStudent;if(!s)return;
+  const f={name:g('pun'),father_name:g('pufn'),father_phone:g('pufp').replace(/\D/g,''),mother_name:g('pumn'),mother_phone:g('pump').replace(/\D/g,''),
+    dob:g('pud'),class:g('puc'),gotra:g('pug'),blood_group:g('pubg'),email:g('pue'),address:g('pua')};
+  if(!f.name){merr('puerr','बच्चे का नाम आवश्यक है।');return;}
+  for(const k of ['father_phone','mother_phone']) if(f[k]&&!/^[6-9]\d{9}$/.test(f[k])){merr('puerr','मोबाइल नंबर 10 अंकों का सही होना चाहिए।');return;}
+  if(!f.father_phone&&!f.mother_phone){merr('puerr','कम से कम एक अभिभावक का मोबाइल नंबर आवश्यक है।');return;}
+  const same=k=>k.endsWith('_phone')?String(f[k]||'')===String(s[k]||'').replace(/\D/g,'').slice(-10):String(f[k]||'')===String(s[k]||'').trim();
+  if(Object.keys(f).every(same)){merr('puerr','आपने कोई बदलाव नहीं किया है।');return;}
+  const btn=document.getElementById('puSend');if(btn)btn.disabled=true;
+  try{
+    await puCall({action:'update_submit',student_id:s.id,proof:window._pvProof||'',fields:f,parent_note:g('punote')});
+    closeModal();toast('✅ अनुरोध भेज दिया — स्वीकृति के बाद बदलाव दिखेगा',4000);
+    loadParentUpdStatus(s.id);
+  }catch(e){merr('puerr',esc(e.message));if(btn)btn.disabled=false;}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// v23-B: प्रगति रिपोर्ट (Image) — समिति के Logo व पंजीयन संख्या के साथ, WhatsApp पर भेजें (Admin)
+// ═══════════════════════════════════════════════════════════════
+const JP_ORG={name:'श्री अरिहन्त विकास समिति',reg:'Reg. No.: 65/भील./1998-99/17-7/98',addr:'7-H-15, चन्द्र शेखर आज़ाद नगर, भीलवाड़ा (राज.) 311001'};
+let _repStus=[],_repLoaded=false,_repCanvas=null,_repStu=null,_repRecips=[];
+function repSentGet(){try{return JSON.parse(localStorage.getItem('jpRepSent')||'{}');}catch(e){return {};}}
+function repSentMark(id){const o=repSentGet();o[id]=Date.now();localStorage.setItem('jpRepSent',JSON.stringify(o));}
+
+async function jpRepInit(){
+  const el=document.getElementById('jpRepList');if(!el)return;
+  if(!_repLoaded){
+    el.innerHTML='<div class="spinner"></div>';
+    try{
+      const rows=await waFetchAll('students?select=id,salutation,name,class,father_name,father_phone,mother_name,mother_phone,is_active&order=name');
+      _repStus=(rows||[]).filter(r=>r.is_active!==false);_repLoaded=true;
+    }catch(e){el.innerHTML='<div class="alert alert-err">Error: '+esc(e.message)+'</div>';return;}
+  }
+  jpRepRender();
+}
+function jpRepRender(){
+  const el=document.getElementById('jpRepList');if(!el)return;
+  const q=(document.getElementById('jpRepQ')?.value||'').trim().toLowerCase();
+  const sent=repSentGet();
+  let list=_repStus.filter(s=>!q||[s.name,s.father_name,s.mother_name,s.father_phone,s.mother_phone].join(' ').toLowerCase().includes(q));
+  const total=list.length;list=list.slice(0,80);
+  if(!list.length){el.innerHTML='<div class="empty"><p>कोई विद्यार्थी नहीं मिला।</p></div>';return;}
+  el.innerHTML=`<div style="font-size:12px;color:#64748b;margin-bottom:6px;">${total} विद्यार्थी${total>80?' (पहले 80 दिख रहे हैं — खोज से सीमित करें)':''}</div>
+  <div class="table-wrap"><table><thead><tr><th>विद्यार्थी</th><th>अभिभावक</th><th>रिपोर्ट</th></tr></thead><tbody>${list.map(s=>{
+    const nums=[waPhone(s.father_phone),waPhone(s.mother_phone)].filter(Boolean);
+    return `<tr><td><b>${esc(s.salutation||'')} ${esc(s.name)}</b><div style="font-size:11px;color:#64748b;">कक्षा: ${esc(s.class||'-')}</div></td>
+    <td style="font-size:12px;">${esc(s.father_name||'')}${s.father_name&&s.mother_name?' / ':''}${esc(s.mother_name||'')}${nums.length?'':'<div style="color:#b91c1c;">📵 मोबाइल नहीं</div>'}</td>
+    <td><button class="btn ${sent[s.id]?'btn-ghost':'btn-green'} btn-sm" onclick="jpRepOpen('${s.id}')">${sent[s.id]?'✓ फिर भेजें':'🖼️ रिपोर्ट'}</button></td></tr>`;}).join('')}</tbody></table></div>`;
+}
+
+async function jpReportData(sid){
+  const[sArr,attAll,perfAll,awards]=await Promise.all([
+    dbGet('students?id=eq.'+sid+'&limit=1'),
+    dbGet('attendance?student_id=eq.'+sid+'&order=date.desc'),
+    dbGet('performance?student_id=eq.'+sid+'&select=rating,month_year,class_date_id,class_dates(class_date)&order=month_year.desc'),
+    dbGet('monthly_awards?student_id=eq.'+sid)
+  ]);
+  const s=sArr?.[0];if(!s)throw new Error('विद्यार्थी नहीं मिला');
+  const jd=s.joining_date;
+  const att=jd?(attAll||[]).filter(a=>a.date>=jd):(attAll||[]);
+  const perf=(jd?(perfAll||[]).filter(p=>!p.class_dates?.class_date||p.class_dates.class_date>=jd):(perfAll||[]))
+    .sort((a,b)=>String(b.class_dates?.class_date||b.month_year||'').localeCompare(String(a.class_dates?.class_date||a.month_year||'')));
+  const present=att.filter(x=>x.status==='present').length,absent=att.filter(x=>x.status==='absent').length,total=present+absent;
+  const byMonth={};att.forEach(a=>{const m=a.month_year||'';if(!m)return;if(!byMonth[m])byMonth[m]={p:0,t:0};if(a.status==='present')byMonth[m].p++;byMonth[m].t++;});
+  return{s,att,perf,awards:awards||[],present,absent,total,pct:total?Math.round(present/total*100):0,byMonth};
+}
+
+function jpLoadImg(src){return new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});}
+function jpRR(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function jpWrap(c,text,maxW){const words=String(text).split(/\s+/),lines=[];let cur='';words.forEach(w=>{const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;});if(cur)lines.push(cur);return lines;}
+
+async function jpDrawReport(d){
+  try{await document.fonts.ready;}catch(e){}
+  const logo=await jpLoadImg('logo.png');
+  const W=1080,FONT="'Noto Sans Devanagari','Nirmala UI','Mangal','Segoe UI',system-ui,sans-serif";
+  const big=document.createElement('canvas');big.width=W;big.height=3000;
+  const c=big.getContext('2d');
+  const T=(t,x,y,size,wt,col,al)=>{c.font=(wt||'400')+' '+size+'px '+FONT;c.fillStyle=col;c.textAlign=al||'left';c.textBaseline='alphabetic';c.fillText(t,x,y);};
+  const s=d.s;
+  c.fillStyle='#eef7fe';c.fillRect(0,0,W,3000);
+  // ── header: Samiti logo + name + registration number ──
+  const gh=c.createLinearGradient(0,0,W,300);gh.addColorStop(0,'#0c4a6e');gh.addColorStop(1,'#075985');
+  c.fillStyle=gh;c.fillRect(0,0,W,290);c.fillStyle='#f59e0b';c.fillRect(0,290,W,10);
+  c.fillStyle='#fff';jpRR(c,40,40,230,210,26);c.fill();
+  if(logo){const lw=190,lh=lw*logo.height/logo.width;c.drawImage(logo,60,145-lh/2,lw,lh);}
+  T(JP_ORG.name,300,110,50,'700','#fcd34d');
+  T('जैन पाठशाला',300,160,34,'600','#ffffff');
+  T(JP_ORG.reg,300,208,28,'600','#d9efff');
+  T(JP_ORG.addr,300,248,22,'400','#bfe3fb');
+  // ── title ──
+  T('विद्यार्थी प्रगति रिपोर्ट',W/2,372,42,'700','#0c4a6e','center');
+  T('दिनांक: '+fmtDate(today()),W-50,420,22,'400','#617d95','right');
+  // ── student card ──
+  let y=445;
+  const names='पिता: '+(s.father_name||'-')+'   |   माता: '+(s.mother_name||'-');
+  c.font='400 26px '+FONT;const nl=jpWrap(c,names,W-80-150-40);
+  const ch=120+nl.length*38;
+  c.fillStyle='#fff';c.strokeStyle='#b8d8ef';c.lineWidth=2;jpRR(c,40,y,W-80,ch,22);c.fill();c.stroke();
+  const gc=c.createLinearGradient(0,y,0,y+110);gc.addColorStop(0,'#fcd34d');gc.addColorStop(1,'#f59e0b');
+  c.fillStyle=gc;c.beginPath();c.arc(115,y+65,45,0,Math.PI*2);c.fill();
+  T([...String(s.name||'?')][0],115,y+82,48,'700','#0c4a6e','center');
+  T((s.salutation||'')+' '+s.name,190,y+58,42,'700','#0c4a6e');
+  T('कक्षा: '+(s.class||'-')+(s.joining_date?'   |   प्रवेश: '+fmtDate(s.joining_date):''),190,y+98,26,'400','#475569');
+  nl.forEach((ln,i)=>T(ln,190,y+138+i*38-0,26,'400','#475569'));
+  y+=ch+30;
+  // ── stat boxes ──
+  const bw=(W-80-60)/4,stats=[[d.present+' ('+d.pct+'%)','उपस्थित'],[String(d.absent),'अनुपस्थित'],[String(d.total),'कुल कक्षाएँ'],[String(d.awards.length),'पुरस्कार']];
+  stats.forEach((st,i)=>{const x=40+i*(bw+20);c.fillStyle='#fff';c.strokeStyle='#b8d8ef';jpRR(c,x,y,bw,140,20);c.fill();c.stroke();
+    T(st[0],x+bw/2,y+70,st[0].length>6?36:50,'700',i===3?'#b45309':'#075985','center');T(st[1],x+bw/2,y+112,24,'600','#617d95','center');});
+  y+=180;
+  const section=t=>{c.fillStyle='#f59e0b';c.fillRect(40,y-30,8,40);T(t,62,y,32,'700','#0c4a6e');y+=26;};
+  // ── monthly attendance ──
+  section('माहवार उपस्थिति');
+  const months=Object.entries(d.byMonth).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6);
+  if(!months.length){T('कोई रिकॉर्ड नहीं।',62,y+36,26,'400','#64748b');y+=70;}
+  months.forEach(([m,v])=>{
+    y+=18;const pc=Math.round(v.p/v.t*100);
+    c.fillStyle='#fff';c.strokeStyle='#d4e7f5';jpRR(c,40,y,W-80,64,14);c.fill();c.stroke();
+    T(monthLabel(m),62,y+41,26,'600','#334155');
+    c.fillStyle='#e0f2fe';jpRR(c,390,y+22,380,20,10);c.fill();
+    c.fillStyle=pc>=80?'#16a34a':'#f59e0b';if(pc>0){jpRR(c,390,y+22,Math.max(20,380*pc/100),20,10);c.fill();}
+    T(v.p+'/'+v.t+'  ('+pc+'%)',W-62,y+41,26,'700',pc>=80?'#15803d':'#b45309','right');
+    y+=64;
+  });
+  y+=44;
+  // ── ratings ──
+  section('कक्षावार रेटिंग');
+  const rs=d.perf.slice(0,8);
+  if(!rs.length){T('कोई रेटिंग नहीं।',62,y+36,26,'400','#64748b');y+=70;}
+  else{
+    const avg=(d.perf.reduce((a,p)=>a+(p.rating||0),0)/d.perf.length).toFixed(1);
+    T('औसत रेटिंग: '+avg+' / 5   (कुल '+d.perf.length+' कक्षाएँ)',62,y+30,24,'400','#617d95');y+=40;
+    rs.forEach(p=>{y+=18;
+      c.fillStyle='#fff';c.strokeStyle='#d4e7f5';jpRR(c,40,y,W-80,60,14);c.fill();c.stroke();
+      T(p.class_dates?.class_date?fmtDate(p.class_dates.class_date):(p.month_year||'-'),62,y+39,25,'600','#334155');
+      for(let i=1;i<=5;i++)T('★',W-62-(5-i)*46,y+42,40,'400',i<=p.rating?'#f59e0b':'#bae6fd','right');
+      y+=60;});
+  }
+  y+=44;
+  // ── awards ──
+  if(d.awards.length){
+    c.fillStyle='#fffbeb';c.strokeStyle='#f59e0b';c.lineWidth=3;jpRR(c,40,y,W-80,90,20);c.fill();c.stroke();c.lineWidth=2;
+    T('★ '+d.awards.length+' मासिक पुरस्कार प्राप्त — बहुत-बहुत बधाई!',W/2,y+57,31,'700','#92400e','center');
+    y+=130;
+  }
+  // ── footer ──
+  y+=10;
+  const fh=250;
+  const gf=c.createLinearGradient(0,y,W,y+fh);gf.addColorStop(0,'#0c4a6e');gf.addColorStop(1,'#075985');
+  c.fillStyle='#f59e0b';c.fillRect(0,y,W,8);c.fillStyle=gf;c.fillRect(0,y+8,W,fh);
+  T('ज्ञान  •  संस्कार  •  सेवा',W/2,y+66,34,'700','#fcd34d','center');
+  T(JP_ORG.name+' — जैन पाठशाला',W/2,y+116,28,'600','#ffffff','center');
+  T(JP_ORG.reg,W/2,y+158,25,'600','#d9efff','center');
+  T(JP_ORG.addr,W/2,y+196,21,'400','#bfe3fb','center');
+  T('॥ जय जिनेन्द्र ॥',W/2,y+236,22,'400','#fcd34d','center');
+  const H=y+8+fh;
+  const out=document.createElement('canvas');out.width=W;out.height=H;
+  out.getContext('2d').drawImage(big,0,0,W,H,0,0,W,H);
+  return out;
+}
+
+function jpRepFileName(){return 'Pragati-Report-'+String(_repStu?.name||'student').replace(/[^\w\u0900-\u097F-]+/g,'_')+'.png';}
+async function jpRepOpen(sid){
+  openModal('<h3>🖼️ प्रगति रिपोर्ट</h3><div class="spinner"></div><p style="text-align:center;font-size:13px;color:#64748b;">रिपोर्ट बन रही है…</p>');
+  try{
+    const d=await jpReportData(sid);
+    _repStu=d.s;_repCanvas=await jpDrawReport(d);
+    _repRecips=[['पिता',d.s.father_name,waPhone(d.s.father_phone)],['माता',d.s.mother_name,waPhone(d.s.mother_phone)]].filter(r=>r[2])
+      .filter((r,i,a)=>a.findIndex(x=>x[2]===r[2])===i);
+    const url=_repCanvas.toDataURL('image/png');
+    openModal(`
+      <h3>🖼️ ${esc(d.s.salutation||'')} ${esc(d.s.name)} — रिपोर्ट</h3>
+      <img src="${url}" alt="प्रगति रिपोर्ट" style="width:100%;max-height:52vh;object-fit:contain;border:1px solid #b8d8ef;border-radius:10px;background:#fff;">
+      ${_repRecips.length?`<div class="form-group" style="margin-top:12px;"><label>किसे भेजना है</label>
+        <select id="repTo">${_repRecips.map((r,i)=>`<option value="${i}">${r[0]}${r[1]?' — '+esc(r[1]):''} · 📱 ${r[2].slice(2)}</option>`).join('')}</select></div>`
+        :'<div class="alert alert-warn" style="margin-top:12px;">इस विद्यार्थी के अभिभावक का सही मोबाइल नंबर नहीं है — Image सेव करके अपने आप भेज सकते हैं।</div>'}
+      <div class="flex" style="gap:8px;flex-wrap:wrap;margin-top:10px;">
+        ${_repRecips.length?'<button class="btn btn-green" style="flex:1;" onclick="jpRepSend()">📲 WhatsApp पर भेजें</button>':''}
+        <button class="btn btn-sky" onclick="jpRepDownload()">⬇️ Image सेव करें</button>
+        <button class="btn btn-ghost" onclick="closeModal()">बंद करें</button>
+      </div>
+      <div style="font-size:11px;color:#64748b;margin-top:8px;">📱 फ़ोन पर: बटन दबाने पर Share window खुलेगी → <b>WhatsApp</b> चुनें → ऊपर दिखाए अभिभावक का चैट चुनें। कंप्यूटर पर: Image सेव होगी और उनका WhatsApp चैट खुलेगा — Image को वहाँ 📎 से जोड़कर भेजें।</div>`);
+  }catch(e){openModal('<h3>🖼️ प्रगति रिपोर्ट</h3><div class="alert alert-err">Error: '+esc(e.message)+'</div><button class="btn btn-ghost" onclick="closeModal()">बंद करें</button>');}
+}
+function jpRepDownload(){
+  if(!_repCanvas)return;
+  const a=document.createElement('a');a.href=_repCanvas.toDataURL('image/png');a.download=jpRepFileName();document.body.appendChild(a);a.click();a.remove();
+}
+function jpRepCaption(r){
+  const kid=(_repStu.salutation==='Ms'?'आपकी पुत्री ':'आपके पुत्र ')+(_repStu.name||'');
+  return `🙏 जय जिनेन्द्र ${r&&r[1]?r[1]+' जी':'अभिभावक जी'},\n\n${kid} की जैन पाठशाला प्रगति रिपोर्ट संलग्न है।\n\n${JP_ORG.name}\n${JP_ORG.reg}`;
+}
+async function jpRepSend(){
+  if(!_repCanvas||!_repStu)return;
+  const r=_repRecips[parseInt(document.getElementById('repTo')?.value||'0')]||null;
+  const caption=jpRepCaption(r);
+  const blob=await new Promise(res=>_repCanvas.toBlob(res,'image/png'));
+  const file=new File([blob],jpRepFileName(),{type:'image/png'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],text:caption});
+      repSentMark(_repStu.id);jpRepRender();return;
+    }
+  }catch(e){if(e&&e.name==='AbortError')return;} // user closed the share sheet
+  // Fallback (desktop / browsers without file share): save the image and open that parent's chat
+  jpRepDownload();
+  if(r)waOpen('https://wa.me/'+r[2]+'?text='+encodeURIComponent(caption));
+  toast('Image सेव हो गई — WhatsApp चैट में 📎 से जोड़कर भेजें',5000);
+  repSentMark(_repStu.id);jpRepRender();
 }
 
 // ── CLASS PHOTOS (group photo, max 4 per class, latest 200 kept) ──
@@ -3215,7 +3499,7 @@ async function loadOnlineClasses(targetId){
     if(!rows.length){el.innerHTML='<div class="empty"><div>🎥</div><p>अभी कोई Scheduled Online Class नहीं है।</p></div>';return;}
     el.innerHTML='<div class="table-wrap"><table><thead><tr><th>कक्षा</th><th>शिक्षक</th><th>समय</th><th>अवधि</th><th>Link / कार्य</th></tr></thead><tbody>'+
       rows.map(c=>`<tr><td><b>${esc(c.title)}</b></td><td>${esc(c.teacher_name)}</td><td>${esc(onlineDateLabel(c.start_at))}</td><td>${c.duration_minutes} मिनट</td><td><a href="${esc(c.join_url)}" target="_blank" rel="noopener">Open Class</a><div class="flex gap-2 flex-wrap mt-2"><button class="btn btn-sky btn-sm" onclick="onlineCopy('${encodeURIComponent(c.join_url)}')">Copy</button><button class="btn btn-gold btn-sm" onclick="onlineShareWa('${encodeURIComponent(onlineWaText(c))}')">WhatsApp</button><button class="btn btn-red btn-sm" onclick="cancelOnlineClass('${c.id}')">Cancel</button></div></td></tr>`).join('')+
-      '</tbody></table></div><p class="mt-3" style="font-size:12px;color:#64748b;">नोट: शिक्षक को विद्यार्थियों से पहले Jitsi Room खोलना चाहिए। लिंक केवल पंजीकृत परिवारों के साथ साझा करें।</p>';
+      '</tbody></table></div><p class="mt-3" style="font-size:12px;color:#64748b;">नोट: शिक्षक कक्षा से पहले प्रवेश करें और Lobby में आए नामों को पहचानकर ही Admit करें। लिंक केवल पंजीकृत परिवारों के साथ साझा करें।</p>';
   }catch(e){el.innerHTML=`<div class="alert alert-err">${esc(e.message)}</div>`;}
 }
 async function cancelOnlineClass(id){
@@ -3286,11 +3570,12 @@ const WA_GROUP_TPL={
 let _waRows=[],_waRecips=[],_waNoPhone=[],_waInit=false,_waNextClass='';
 
 function waSub(s){
-  ['i','g'].forEach(x=>{
+  ['i','g','r'].forEach(x=>{
     document.getElementById('wsub-'+x)?.classList.toggle('active',x===s);
     document.getElementById('wp-'+x)?.classList.toggle('hidden',x!==s);
   });
   if(s==='g')waGroupInit();
+  if(s==='r')jpRepInit();
 }
 function waInit(){
   if(!_waInit){
