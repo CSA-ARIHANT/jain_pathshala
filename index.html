@@ -522,6 +522,12 @@ body.mode-landing .app-main{max-width:1560px;padding:18px;}
 #updBar button.ghost{background:transparent;color:#bae6fd;box-shadow:none;border:1px solid #bae6fd;}
 #installBtn{display:none;}
 @media all and (display-mode:standalone){body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}html,body{overscroll-behavior-y:none;}}
+
+/* v26: अभिभावक पेज (Dark mode) — नाम/विवरण साफ़ दिखें */
+html.dark .pv [style*="color:#475569"],html.dark .pv [style*="color:#64748b"],html.dark .pv [style*="color:var(--navy-mid)"]{color:#e3f1ff!important}
+html.dark .pv b{color:#ffffff!important}
+html.dark .pv .card-title{color:#ffffff!important}
+html.dark .pv p{color:#c9e2fa!important}
 </style>
 </head>
 <body>
@@ -540,7 +546,7 @@ body.mode-landing .app-main{max-width:1560px;padding:18px;}
   </div>
 </header>
 <main class="app-main" id="appMain"><div class="spinner"></div></main>
-<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v25</div></footer>
+<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v26</div></footer>
 <div class="modal-bg hidden" id="modalBg"><div class="modal" id="modalBox"></div></div>
 
 <script src="config.js"></script>
@@ -2985,7 +2991,7 @@ async function showParentView(sid){
     att.forEach(a=>{const m=a.month_year||'';if(!byMonth[m])byMonth[m]={p:0,t:0};if(a.status==='present')byMonth[m].p++;byMonth[m].t++;});
     setMain(`
       <button class="back-btn" onclick="showParentSearch()">← वापस</button>
-      <div class="card" style="max-width:680px;margin:0 auto;">
+      <div class="card pv" style="max-width:680px;margin:0 auto;">
         <div class="flex items-center gap-3 mb-3">
           <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#0c4a6e,#075985);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">${s.salutation==='Mr'?'👦':'👧'}</div>
           <div>
@@ -3251,7 +3257,7 @@ async function jpDrawReport(d){
   return out;
 }
 
-// ── v25: अभिभावक को सीधा Link (Image न जा सके तो Link भेजें) ──
+// ── v26: अभिभावक को सीधा Link (Image न जा सके तो Link भेजें) ──
 function jpLinkSid(){const m=(location.hash||'').match(/[#&]report=([^&]+)/);return m?decodeURIComponent(m[1]):'';}
 function jpReportLink(sid){return location.origin+location.pathname+'#report='+encodeURIComponent(sid);}
 async function jpOpenParentLink(){
