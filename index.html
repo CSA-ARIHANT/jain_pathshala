@@ -540,7 +540,7 @@ body.mode-landing .app-main{max-width:1560px;padding:18px;}
   </div>
 </header>
 <main class="app-main" id="appMain"><div class="spinner"></div></main>
-<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v17</div></footer>
+<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v18</div></footer>
 <div class="modal-bg hidden" id="modalBg"><div class="modal" id="modalBox"></div></div>
 
 <script src="config.js"></script>
@@ -578,6 +578,8 @@ const ICO={
   lotus:'<path d="M12 5c2 2.5 2 6 0 9-2-3-2-6.5 0-9z"/><path d="M12 14c-1-3-4-5-8-5 0 4 3 7 8 7M12 14c1-3 4-5 8-5 0 4-3 7-8 7"/>',
   prev:'<path d="M15 6l-6 6 6 6"/>',
   next:'<path d="M9 6l6 6-6 6"/>',
+  application:'<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  video:'<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/>',
   userplus:'<circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M18 8v6M15 11h6"/>'
 };
 function ic(n,c){return '<svg class="'+(c||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[n]||'')+'</svg>';}
@@ -861,12 +863,14 @@ function routeMe(){
   document.getElementById('liveClock')?.classList.remove('hidden');
   ME.role==='admin'?showAdmin():ME.role==='teacher'?showTeacher():showParentSearch();
 }
+function goHome(){window._paHiddenChildren=null;showLanding();window.scrollTo(0,0);}
 function logout(){
   ME=null;sessionStorage.removeItem('jpMe');
   document.getElementById('logoutBtn').classList.add('hidden');
   document.getElementById('liveClock')?.classList.add('hidden');
   showLanding();
 }
+window.getSession=()=>ME; // lets same-origin embedded pages (parent-approvals) reuse the login
 function saveMe(o){ME=o;sessionStorage.setItem('jpMe',JSON.stringify(o));}
 
 // ── LANDING ──────────────────────────────────
@@ -893,11 +897,13 @@ async function showLanding(){
         <div class="lp-tag">${tx('tagline')}</div>
         <div class="lp-login">
           <div class="lp-lh">${ic('users')}<div><b>${tx('login')}</b><small>${tx('login_sub')}</small></div></div>
-          <div class="roles">
+          ${ME?`<div class="alert alert-ok" style="text-align:center;">✅ आप लॉगिन हैं${ME.data?.name?': <b>'+esc((ME.data.salutation||'')+' '+ME.data.name)+'</b>':' (Admin)'}</div>
+          <button class="btn btn-gold btn-w" onclick="routeMe()" style="margin-bottom:8px;">← अपने पैनल पर लौटें</button>
+          <button class="btn btn-ghost btn-w" onclick="logout()">Logout</button>`:`<div class="roles">
             <button class="role r-admin" onclick="showAdminLogin()"><span class="ri">${ic('user')}</span><b>${tx('r_admin')}</b><small>${tx('r_admin_s')}</small></button>
             <button class="role r-teacher" onclick="showTeacherLogin()"><span class="ri">${ic('cap')}</span><b>${tx('r_teacher')}</b><small>${tx('r_teacher_s')}</small></button>
             <button class="role r-parent" onclick="showParentSearch()"><span class="ri">${ic('users')}</span><b>${tx('r_parent')}</b><small>${tx('r_parent_s')}</small></button>
-          </div>
+          </div>`}
           <a href="parent-registration.html" class="btn btn-gold btn-w" style="margin-top:14px;text-decoration:none;">📝 नए विद्यार्थी का प्रवेश आवेदन</a>
         </div>
         <div class="lp-sec">${ic('shield')}<span>${tx('secure')}</span></div>
@@ -1167,26 +1173,23 @@ function showAdminLogin(){
     </div>`);
 }
 
-async function showTeacherLogin(){
+function showTeacherLogin(){
   setMode('');
-  setMain('<div class="spinner"></div>');
-  let teachers=[];
-  try{teachers=await dbGet('teachers?select=id,salutation,name&order=name');}catch(e){}
   window._pin='';
+  let savedPh='';try{savedPh=localStorage.getItem('jpTPhone')||'';}catch(e){}
   setMain(`
     <button class="back-btn" onclick="showLanding()">← वापस</button>
     <div class="card text-center" style="max-width:340px;margin:0 auto;">
       <div style="font-size:36px;margin-bottom:8px;">📚</div>
       <div class="card-title" style="justify-content:center;">शिक्षक Login</div>
-      <div class="form-group" style="text-align:left;margin-bottom:16px;">
-        <label>अपना नाम चुनें *</label>
-        <select id="tSel"><option value="">-- शिक्षक/शिक्षिका चुनें --</option>
-          ${teachers.map(t=>`<option value="${t.id}">${t.salutation} ${t.name}</option>`).join('')}
-        </select>
+      <div class="form-group" style="text-align:left;margin-bottom:12px;">
+        <label>📱 अपना मोबाइल नंबर *</label>
+        <input type="tel" id="tPhone" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10 अंकों का मोबाइल" value="${esc(savedPh)}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10);document.getElementById('perr')?.classList.add('hidden')">
+        <small style="display:block;margin-top:4px;font-size:11px;color:#94a3b8;">नाम PIN सही होने के बाद ही दिखेगा।</small>
       </div>
-      <p style="font-size:13px;color:#64748b;margin-bottom:14px;">PIN दर्ज करें</p>
+      <p style="font-size:13px;color:#64748b;margin-bottom:6px;">अपना 4-अंकीय PIN दर्ज करें</p>
       <div class="pin-display" id="dots">${[0,1,2,3].map(i=>`<div class="pin-dot" id="d${i}"></div>`).join('')}</div>
-      <div id="perr" class="alert alert-err hidden">गलत PIN।</div>
+      <div id="perr" class="alert alert-err hidden">मोबाइल नंबर या PIN गलत।</div>
       <div class="pin-pad mt-3">${[1,2,3,4,5,6,7,8,9,'','0','⌫'].map(k=>`<div class="pin-key" onclick="pkey('${k}','teacher')">${k}</div>`).join('')}</div>
     </div>`);
 }
@@ -1204,19 +1207,19 @@ function pkey(k,role){
 
 async function verifyPin(pin,role){
   try{
-    const teacher_id=role==='teacher'?document.getElementById('tSel')?.value:null;
-    if(role==='teacher'&&!teacher_id){pinErr('पहले नाम चुनें।');return;}
+    const phone=role==='teacher'?(document.getElementById('tPhone')?.value||'').replace(/\D/g,''):null;
+    if(role==='teacher'&&!/^[6-9]\d{9}$/.test(phone)){pinErr('पहले अपना 10 अंकों का मोबाइल नंबर दर्ज करें।');return;}
     const response=await fetch(SUPABASE_URL+'/functions/v1/parent-registration',{
       method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},
-      body:JSON.stringify({action:'login',role,pin,teacher_id})
+      body:JSON.stringify({action:'login',role,pin,phone})
     });
     const result=await response.json().catch(()=>({}));
     if(response.status===429){pinErr(result.error||'बहुत अधिक गलत प्रयास। कृपया प्रतीक्षा करें।');return;}
     if(!response.ok||!result.ok){pinErr(result.error||'गलत PIN।');return;}
     if(role==='admin'){
-      saveMe({role:'admin'});document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('liveClock')?.classList.remove('hidden');showAdmin();
+      saveMe({role:'admin',pin:String(pin)});document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('liveClock')?.classList.remove('hidden');showAdmin();
     } else {
-      saveMe({role:'teacher',data:{...result.teacher,pin:String(pin)}});document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('liveClock')?.classList.remove('hidden');showTeacher();
+      try{localStorage.setItem('jpTPhone',phone);}catch(e){}saveMe({role:'teacher',data:{...result.teacher,pin:String(pin)}});document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('liveClock')?.classList.remove('hidden');showTeacher();
     }
   }catch(e){pinErr('Login error: '+e.message);}
 }
@@ -1247,12 +1250,14 @@ async function showAdmin(){
       <div class="shell">
       ${sidebar([
         {k:'d',icon:'home',label:tx('n_dash'),fn:"atab('d')",on:true},
+        {k:'home',icon:'home',label:'🏠 मुख्य पृष्ठ',fn:'goHome()'},
         {k:'s',icon:'users',label:tx('n_students'),fn:"atab('s')"},
         {k:'t',icon:'cap',label:tx('n_teachers'),fn:"atab('t')"},
         {k:'aw',icon:'star',label:tx('n_awcount'),fn:"atab('aw')"},
         {k:'mn',icon:'trophy',label:tx('n_monthly'),fn:"atab('mn')"},
         {k:'wa',icon:'chat',label:'WhatsApp',fn:"atab('wa')"},
         {k:'rs',icon:'gear',label:tx('n_settings'),fn:"atab('rs')"},
+        {k:'live',icon:'video',label:'ऑनलाइन कक्षा',fn:"atab('live')"},
         {k:'pin',icon:'key',label:tx('n_pin'),fn:"atab('pin')"},
         {k:'pa',icon:'application',label:'प्रवेश आवेदन',fn:'showParentApprovals()'},
         {icon:'image',label:tx('n_poster'),href:'prabhavana.html'},
@@ -1439,6 +1444,13 @@ async function showAdmin(){
         </div>
       </div>
 
+      <div id="ap-live" class="panel-glass hidden">
+        <div class="section-title">🎥 ऑनलाइन कक्षाएँ</div>
+        <div class="alert alert-info mb-3">यहाँ सभी शिक्षकों द्वारा बनाई गई ऑनलाइन कक्षाएँ दिखाई देंगी। विद्यार्थियों को Join Link शिक्षक WhatsApp के माध्यम से साझा करेंगे।</div>
+        <div id="onlineAdminMsg" class="mb-3"></div>
+        <div id="onlineAdminList"><div class="spinner"></div></div>
+      </div>
+
       <div id="ap-pin" class="panel-glass hidden">
         <div class="card" style="max-width:360px;">
           <div class="card-title">🔐 PIN बदलें</div>
@@ -1485,16 +1497,22 @@ function closeParentApprovals(){
   if(panel)panel.classList.add('hidden');
   (window._paHiddenChildren||[]).forEach(el=>el.classList.remove('hidden'));
   window._paHiddenChildren=null;
+  if(window._paApproved){window._paApproved=false;ME?.role==='admin'?showAdmin():showTeacher();return;} // new student approved → reload lists
   if(ME?.role==='admin')atab('d');
   else if(ME?.role==='teacher')ttab('s');
 }
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin)return;
+  if(e.data&&e.data.type==='jp-student-approved')window._paApproved=true;
+});
 
 function atab(t){
-  ['d','t','s','aw','mn','wa','rs','pin','pa'].forEach(x=>{
+  ['d','t','s','aw','mn','wa','rs','pin','pa','live'].forEach(x=>{
     document.getElementById('at-'+x)?.classList.toggle('active',x===t);
     document.getElementById('ap-'+x)?.classList.toggle('hidden',x!==t);
   });
 if(t==='wa'){waInit();}
+if(t==='live'){loadOnlineClasses('onlineAdminList');}
 if(t==='rs'){
   loadRsDates();
   loadTeacherPinDropdown();
@@ -2052,8 +2070,10 @@ async function showTeacher(){
       <div class="shell">
       ${sidebar([
         {k:'s',icon:'users',label:tx('n_students'),fn:"ttab('s')",on:true},
+        {k:'home',icon:'home',label:'🏠 मुख्य पृष्ठ',fn:'goHome()'},
         {k:'ap',icon:'calcheck',label:tx('n_att'),fn:"ttab('ap')"},
         {k:'r',icon:'trophy',label:tx('n_rank'),fn:"ttab('r')"},
+        {k:'live',icon:'video',label:'ऑनलाइन कक्षा',fn:"ttab('live')"},
         {k:'pin',icon:'key',label:tx('n_mypin'),fn:'mTeacherChangePin()'},
         {k:'pa',icon:'application',label:'प्रवेश आवेदन',fn:'showParentApprovals()'},
         {k:'lo',icon:'power',label:tx('n_logout'),fn:'logout()'}
@@ -2088,6 +2108,26 @@ async function showTeacher(){
             </div></td>
           </tr>`).join('')}</tbody>
         </table></div>`}
+      </div>
+
+      <div id="tp-live" class="panel-glass hidden">
+        <div class="section-title">🎥 ऑनलाइन कक्षा</div>
+        <div class="alert alert-info mb-3">एक शिक्षक अधिकतम 95 मिनट की क्लास शेड्यूल कर सकते हैं। शिक्षक पहले Jitsi लिंक खोलें और Google/GitHub/Facebook से Host के रूप में Sign in करें; उसके बाद ही विद्यार्थियों को लिंक भेजें। शुरुआत में 5 विद्यार्थियों के साथ परीक्षण करें।</div>
+        <div class="card mb-3" style="max-width:620px;">
+          <div class="card-title">➕ नई Live Class Schedule करें</div>
+          <div class="form-group"><label>कक्षा / विषय का नाम *</label><input id="onlineTitle" maxlength="100" placeholder="जैसे: जैन धर्म – बाल वर्ग"></div>
+          <div class="form-group"><label>दिनांक और समय *</label><input id="onlineStart" type="datetime-local"></div>
+          <div class="form-group"><label>अवधि (मिनट) — अधिकतम 95</label><select id="onlineDuration"><option value="45">45 मिनट</option><option value="60" selected>60 मिनट</option><option value="75">75 मिनट</option><option value="90">90 मिनट</option><option value="95">95 मिनट</option></select></div>
+          <button class="btn btn-gold" onclick="createOnlineClass()">कक्षा Schedule करें</button>
+          <div id="onlineTeacherMsg" class="mt-3"></div>
+        </div>
+        <div class="card">
+          <div class="flex justify-between items-center flex-wrap gap-2 mb-3">
+            <div class="card-title" style="margin:0;">मेरी Scheduled Classes</div>
+            <button class="btn btn-ghost btn-sm" onclick="loadOnlineClasses('onlineTeacherList')">↻ Refresh</button>
+          </div>
+          <div id="onlineTeacherList"><div class="spinner"></div></div>
+        </div>
       </div>
 
       <div id="tp-ap" class="panel-glass hidden">
@@ -2148,12 +2188,13 @@ async function loadTeacherRankings(){
 }
 
 function ttab(t){
-  ['s','ap','r','pa'].forEach(x=>{
+  ['s','ap','r','pa','live'].forEach(x=>{
     document.getElementById('tt-'+x)?.classList.toggle('active',x===t);
     document.getElementById('tp-'+x)?.classList.toggle('hidden',x!==t);
   });
   if(t==='ap')loadMergedDates();
   if(t==='r')loadTeacherRankings();
+  if(t==='live')loadOnlineClasses('onlineTeacherList');
 }
 
 function mAddClassDate(tab){
@@ -2471,7 +2512,18 @@ async function doAddStudent(){
       dob:dob||null,class:cls||null,gotra:gotra||null,blood_group:bg||null,
       email:email||null,joining_date:jd||null,address:adr||null
     });
-    closeModal();showTeacher();
+    await showTeacher();
+    openModal(`
+      <div class="text-center">
+        <div style="font-size:44px;">✅</div>
+        <h3>विद्यार्थी जोड़ दिया गया</h3>
+        <p style="font-size:14px;color:#475569;margin:6px 0 16px;"><b>${esc((sal||'')+' '+name)}</b> सूची में जुड़ गया है।</p>
+        <div class="flex gap-2 flex-wrap" style="justify-content:center;">
+          <button class="btn btn-gold" onclick="closeModal();mAddStudent()">➕ एक और जोड़ें</button>
+          <button class="btn btn-sky" onclick="closeModal();window.scrollTo(0,0)">📋 सूची देखें</button>
+          <button class="btn btn-ghost" onclick="closeModal();goHome()">🏠 मुख्य पृष्ठ</button>
+        </div>
+      </div>`);
   }catch(e){merr('serr','Error: '+e.message);}
 }
 
@@ -2859,6 +2911,84 @@ async function delClassPhoto(photoId,cdId){
 }
 
 // ── HELPERS ──────────────────────────────────
+// ── ONLINE JAIN PATHSHALA (live classes) ─────────────────────────────
+// Uses the PIN from the current login session — no second PIN prompt.
+function onlineSessionPin(){
+  const p=ME?.role==='admin'?ME.pin:ME?.data?.pin;
+  return p&&/^\d{4}$/.test(String(p))?String(p):'';
+}
+async function onlineCall(action,extra={}){
+  const pin=onlineSessionPin();
+  if(!pin){toast('सुरक्षा के लिए एक बार फिर Logout करके Login करें।');throw new Error('Session में PIN नहीं मिला — कृपया दोबारा Login करें।');}
+  const body={action,pin,role:ME.role};
+  if(ME.role==='teacher')body.teacher_id=ME.data.id;
+  Object.assign(body,extra);
+  const r=await fetch(SUPABASE_URL+'/functions/v1/parent-registration',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},
+    body:JSON.stringify(body)
+  });
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||('Request failed: '+r.status));
+  return j;
+}
+function onlineMsg(id,kind,msg){
+  const el=document.getElementById(id);if(el)el.innerHTML=msg?`<div class="alert alert-${kind}">${esc(msg)}</div>`:'';
+}
+function onlineDateLabel(v){
+  try{return new Date(v).toLocaleString('hi-IN',{dateStyle:'medium',timeStyle:'short'});}catch(e){return v||'-';}
+}
+async function createOnlineClass(){
+  const title=g('onlineTitle'),start=g('onlineStart'),duration=parseInt(g('onlineDuration'),10)||60;
+  if(!title){onlineMsg('onlineTeacherMsg','err','कक्षा का नाम लिखें।');return;}
+  if(!start){onlineMsg('onlineTeacherMsg','err','दिनांक और समय चुनें।');return;}
+  const startAt=new Date(start);
+  if(isNaN(startAt.getTime())||startAt.getTime()<=Date.now()){onlineMsg('onlineTeacherMsg','err','भविष्य का समय चुनें।');return;}
+  if(duration<15||duration>95){onlineMsg('onlineTeacherMsg','err','अवधि 15 से 95 मिनट के बीच होनी चाहिए।');return;}
+  const btn=document.querySelector('#tp-live button[onclick="createOnlineClass()"]');
+  if(btn){btn.disabled=true;btn.textContent='कृपया प्रतीक्षा करें…';}
+  try{
+    const res=await onlineCall('online_create',{title,start_at:startAt.toISOString(),duration_minutes:duration});
+    document.getElementById('onlineTitle').value='';
+    await loadOnlineClasses('onlineTeacherList');
+    if(res.class?.join_url)onlineRenderCreatedLink('onlineTeacherMsg',res.class);
+  }catch(e){onlineMsg('onlineTeacherMsg','err',e.message);}
+  finally{if(btn){btn.disabled=false;btn.textContent='कक्षा Schedule करें';}}
+}
+function onlineWaText(c){
+  return `🙏 जय जिनेन्द्र!\n*${c.title}* — जैन पाठशाला ऑनलाइन कक्षा\n🗓️ ${onlineDateLabel(c.start_at)} (${c.duration_minutes} मिनट)\n\nजुड़ने का लिंक:\n${c.join_url}\n\n(कृपया यह लिंक केवल पाठशाला के परिवारों के साथ ही साझा करें।)`;
+}
+function onlineRenderCreatedLink(targetId,c){
+  const el=document.getElementById(targetId);if(!el)return;
+  el.innerHTML=`<div class="alert alert-ok">✅ ${esc(c.title)} — ${esc(onlineDateLabel(c.start_at))}<br><a href="${esc(c.join_url)}" target="_blank" rel="noopener">Live Class खोलें</a><div class="flex gap-2 flex-wrap mt-2"><button class="btn btn-sky btn-sm" onclick="onlineCopy('${encodeURIComponent(c.join_url)}')">🔗 Link Copy</button><button class="btn btn-gold btn-sm" onclick="onlineShareWa('${encodeURIComponent(onlineWaText(c))}')">💬 WhatsApp पर भेजें</button></div></div>`;
+}
+async function onlineCopy(encoded){
+  const url=decodeURIComponent(encoded);
+  try{await navigator.clipboard.writeText(url);toast('🔗 Class Link Copy हो गया।');}
+  catch(e){prompt('इस लिंक को Copy करें:',url);}
+}
+function onlineShareWa(encodedText){window.open('https://wa.me/?text='+encodedText,'_blank','noopener');}
+async function loadOnlineClasses(targetId){
+  const el=document.getElementById(targetId);if(!el)return;
+  el.innerHTML='<div class="spinner"></div>';
+  try{
+    const res=await onlineCall('online_list');
+    const rows=res.classes||[];
+    if(!rows.length){el.innerHTML='<div class="empty"><div>🎥</div><p>अभी कोई Scheduled Online Class नहीं है।</p></div>';return;}
+    el.innerHTML='<div class="table-wrap"><table><thead><tr><th>कक्षा</th><th>शिक्षक</th><th>समय</th><th>अवधि</th><th>Link / कार्य</th></tr></thead><tbody>'+
+      rows.map(c=>`<tr><td><b>${esc(c.title)}</b></td><td>${esc(c.teacher_name)}</td><td>${esc(onlineDateLabel(c.start_at))}</td><td>${c.duration_minutes} मिनट</td><td><a href="${esc(c.join_url)}" target="_blank" rel="noopener">Open Class</a><div class="flex gap-2 flex-wrap mt-2"><button class="btn btn-sky btn-sm" onclick="onlineCopy('${encodeURIComponent(c.join_url)}')">Copy</button><button class="btn btn-gold btn-sm" onclick="onlineShareWa('${encodeURIComponent(onlineWaText(c))}')">WhatsApp</button><button class="btn btn-red btn-sm" onclick="cancelOnlineClass('${c.id}')">Cancel</button></div></td></tr>`).join('')+
+      '</tbody></table></div><p class="mt-3" style="font-size:12px;color:#64748b;">नोट: शिक्षक को विद्यार्थियों से पहले Jitsi Room खोलना चाहिए। लिंक केवल पंजीकृत परिवारों के साथ साझा करें।</p>';
+  }catch(e){el.innerHTML=`<div class="alert alert-err">${esc(e.message)}</div>`;}
+}
+async function cancelOnlineClass(id){
+  if(!confirm('यह ऑनलाइन कक्षा Cancel करें?'))return;
+  try{
+    await onlineCall('online_cancel',{class_id:id});
+    toast('कक्षा Cancel कर दी गई।');
+    await loadOnlineClasses(ME?.role==='admin'?'onlineAdminList':'onlineTeacherList');
+  }catch(e){toast('Error: '+e.message);}
+}
+
 function setMain(h){document.getElementById('appMain').innerHTML=h;applyChrome();}
 function g(id){return document.getElementById(id)?.value?.trim()||'';}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');} // local date (not UTC)

@@ -61,11 +61,20 @@ async function verifyActor(body: any, req: Request) {
     const { data, error } = await db.from("admin_config").select("pin").limit(1).maybeSingle();
     if (!error && data && String(data.pin) === pin) actor = { role: "admin", name: "Admin" };
   } else if (role === "teacher") {
+    // Teacher is identified by mobile number (preferred – no public name list) or, for
+    // already-open sessions, by teacher_id. Two teachers may share a PIN, so PIN alone is never enough.
     const teacherId = clean(body.teacher_id, 80);
+    const phone = clean(body.phone, 20).replace(/\D/g, "").slice(-10);
+    let rows: any[] = [];
     if (teacherId) {
-      const { data, error } = await db.from("teachers").select("id,salutation,name,pin").eq("id", teacherId).maybeSingle();
-      if (!error && data && String(data.pin) === pin) actor = { role: "teacher", name: `${data.salutation ?? ""} ${data.name ?? ""}`.trim(), teacher: {id:data.id,salutation:data.salutation,name:data.name} };
+      const { data, error } = await db.from("teachers").select("id,salutation,name,pin").eq("id", teacherId).limit(1);
+      if (!error && data) rows = data;
+    } else if (/^[6-9]\d{9}$/.test(phone)) {
+      const { data, error } = await db.from("teachers").select("id,salutation,name,pin,phone").eq("phone", phone).limit(2);
+      if (!error && data && data.length === 1) rows = data; // ambiguous (duplicate) numbers are refused
     }
+    const t = rows[0];
+    if (t && String(t.pin) === pin) actor = { role: "teacher", name: `${t.salutation ?? ""} ${t.name ?? ""}`.trim(), teacher: { id: t.id, salutation: t.salutation, name: t.name } };
   }
   if (!actor) {
     const failed = await guard(req, "failure");
@@ -127,6 +136,109 @@ Deno.serve(async (req) => {
     if (action === "login") {
       const actor = await verifyActor(body, req);
       return reply({ ok: true, role: actor.role, teacher: actor.teacher || null }, 200, origin);
+    }
+
+    if (["list", "approve", "reject"].includes(action)) {
+      const actor = await verifyActor(body, req);
+      if (action === "list") {
+        const { data, error } = await db.from("parent_registration_requests")
+          .select("id,salutation,name,dob,class,gotra,blood_group,school_name,email,father_name,father_phone,mother_name,mother_phone,address,parent_note,status,created_at")
+          .eq("status", "pending").order("created_at", { ascending: true }).limit(200);
+        if (error) throw error;
+        return reply({ requests: data ?? [] }, 200, origin);
+      }
+      const requestId = clean(body.request_id, 50);
+      if (!/^[0-9a-f-]{36}$/i.test(requestId)) {
+        return reply({ error: "Invalid application reference" }, 400, origin);
+      }
+      if (action === "approve") {
+        const { data, error } = await db.rpc("approve_parent_registration", {
+          p_request_id: requestId, p_reviewed_by: actor.name, p_reviewed_role: actor.role,
+        });
+        if (error) throw error;
+        return reply({ ok: true, result: data }, 200, origin);
+      }
+      const { data: current, error: readError } = await db.from("parent_registration_requests")
+        .select("id,status").eq("id", requestId).maybeSingle();
+      if (readError || !current) throw new Error("Application not found");
+      if (current.status !== "pending") throw new Error("Application is no longer pending");
+      const { error } = await db.from("parent_registration_requests").update({
+        status: "rejected", reviewed_by: actor.name, reviewed_role: actor.role,
+        reviewed_at: new Date().toISOString(),
+      }).eq("id", requestId).eq("status", "pending");
+      if (error) throw error;
+      return reply({ ok: true }, 200, origin);
+    }
+
+    // Online Jain Pathshala: every operation re-verifies the existing Admin/Teacher PIN.
+    if (action === "online_create") {
+      const actor = await verifyActor(body, req);
+      if (actor.role !== "teacher" || !actor.teacher?.id) {
+        return reply({ error: "केवल शिक्षक Live Class Schedule कर सकते हैं।" }, 403, origin);
+      }
+      const title = clean(body.title, 100);
+      const startAt = clean(body.start_at, 40);
+      const duration = Number(body.duration_minutes || 60);
+      const parsed = new Date(startAt);
+      if (!title) return reply({ error: "कक्षा का नाम आवश्यक है।" }, 400, origin);
+      if (!startAt || Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now() ||
+          parsed.getTime() > Date.now() + 90 * 24 * 60 * 60 * 1000) {
+        return reply({ error: "कृपया अगले 90 दिनों के भीतर भविष्य की तारीख और समय चुनें।" }, 400, origin);
+      }
+      if (!Number.isInteger(duration) || duration < 15 || duration > 95) {
+        return reply({ error: "कक्षा की अवधि 15 से 95 मिनट के बीच होनी चाहिए।" }, 400, origin);
+      }
+      const roomToken = crypto.randomUUID();
+      const { data, error } = await db.from("online_classes").insert({
+        title,
+        start_at: parsed.toISOString(),
+        duration_minutes: duration,
+        teacher_id: actor.teacher.id,
+        teacher_name: actor.name,
+        room_token: roomToken,
+        status: "scheduled"
+      }).select("id,title,start_at,duration_minutes,teacher_name,room_token,status").single();
+      if (error) throw error;
+      return reply({
+        ok: true,
+        class: { ...data, join_url: `https://meet.jit.si/JainPathshala-${roomToken}` }
+      }, 201, origin);
+    }
+
+    if (action === "online_list") {
+      const actor = await verifyActor(body, req);
+      let query = db.from("online_classes")
+        .select("id,title,start_at,duration_minutes,teacher_id,teacher_name,room_token,status,created_at")
+        .neq("status", "cancelled")
+        .gte("start_at", new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
+        .order("start_at", { ascending: true })
+        .limit(100);
+      if (actor.role === "teacher" && actor.teacher?.id) query = query.eq("teacher_id", actor.teacher.id);
+      const { data, error } = await query;
+      if (error) throw error;
+      const classes = (data ?? []).map((c: any) => ({
+        ...c,
+        join_url: `https://meet.jit.si/JainPathshala-${c.room_token}`
+      }));
+      return reply({ ok: true, classes }, 200, origin);
+    }
+
+    if (action === "online_cancel") {
+      const actor = await verifyActor(body, req);
+      const classId = clean(body.class_id, 50);
+      if (!/^[0-9a-f-]{36}$/i.test(classId)) {
+        return reply({ error: "Invalid class reference" }, 400, origin);
+      }
+      let lookup = db.from("online_classes").select("id,teacher_id,status").eq("id", classId).maybeSingle();
+      const { data: current, error: lookupError } = await lookup;
+      if (lookupError || !current) return reply({ error: "कक्षा नहीं मिली।" }, 404, origin);
+      if (actor.role !== "admin" && current.teacher_id !== actor.teacher?.id) {
+        return reply({ error: "आप इस कक्षा को Cancel नहीं कर सकते।" }, 403, origin);
+      }
+      if (current.status === "cancelled") return reply({ ok: true }, 200, origin);
+      const { error } = await db.from("online_classes").update({ status: "cancelled" }).eq("id", classId);
+      if (error) throw error;
+      return reply({ ok: true }, 200, origin);
     }
 
     if (["list", "approve", "reject"].includes(action)) {

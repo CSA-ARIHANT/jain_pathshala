@@ -13,8 +13,11 @@
 .card{margin-top:16px;background:#ffffffd9;border:1px solid #fff;border-radius:20px;padding:22px;box-shadow:0 12px 30px #14517d24;backdrop-filter:blur(14px)}
 h2{margin:0 0 14px;color:#075985;font-size:18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:5px}.wide{grid-column:1/-1}label{font-size:13px;font-weight:700;color:#294b68}input,select,textarea{width:100%;border:1px solid #b8d8ef;border-radius:11px;background:#fff;padding:11px 12px;font:inherit;color:#16324b;min-width:0}input:focus,select:focus,textarea:focus{outline:2px solid #38a5f0;outline-offset:1px}small.hint{color:#617d95}.btn{border:0;border-radius:12px;padding:13px 20px;background:linear-gradient(160deg,#fcd34d,#f59e0b);color:#102a40;font-weight:800;font-size:15px;box-shadow:0 4px 0 #b45309;cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}.notice{padding:12px;border-radius:12px;background:#e0f2fe;color:#164b72;margin-bottom:14px}.msg{display:none;padding:14px;border-radius:12px;margin-top:14px}.msg.ok{display:block;background:#dcfce7;color:#166534}.msg.err{display:block;background:#fee2e2;color:#991b1b}.required{color:#b91c1c}.footer{text-align:center;color:#174b72;font-size:12px;margin:18px 0}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.head{padding:17px}.brand h1{font-size:19px}.brand img{width:52px;height:52px}.card{padding:17px}}
+.homebtn{display:inline-block;margin:0 0 12px;padding:8px 14px;border-radius:999px;background:#ffffffd9;border:1px solid #fff;color:#075985;font-weight:700;text-decoration:none;box-shadow:0 6px 16px #14517d24}
+#done{display:none;margin-top:16px;background:#ffffffe6;border:1px solid #fff;border-radius:20px;padding:26px 20px;text-align:center;box-shadow:0 12px 30px #14517d24}#done .tick{font-size:52px}#done h2{margin:6px 0}#done .ref{display:inline-block;margin:8px 0 14px;padding:6px 14px;border-radius:10px;background:#e0f2fe;color:#075985;font-weight:800;letter-spacing:1px}#done .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}#done a,#done button{text-decoration:none;display:inline-block;border:0;cursor:pointer;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700}#done a.primary{background:linear-gradient(160deg,#fcd34d,#f59e0b);color:#3b2a00}#done button.alt{background:#e0f2fe;color:#075985}
 </style></head>
 <body><main class="wrap">
+<a href="index.html" class="homebtn">← मुख्य पृष्ठ</a>
 <header class="head"><div class="brand"><img src="logo.png" alt="जैन पाठशाला लोगो" onerror="this.style.display='none'"><div><h1>जैन पाठशाला</h1><p>विद्यार्थी प्रवेश आवेदन</p></div></div><p class="intro">कृपया नीचे अपने बच्चे की जानकारी सावधानीपूर्वक भरें। आवेदन की जाँच के बाद ही विद्यार्थी का नाम पाठशाला प्रबंधन प्रणाली में जोड़ा जाएगा।</p></header>
 <form id="form" class="card">
 <div class="notice">🔒 आपकी जानकारी केवल प्रवेश प्रक्रिया के लिए उपयोग की जाएगी। आवेदन जमा होने के बाद Admin / Teacher द्वारा सत्यापन किया जाएगा।</div>
@@ -42,7 +45,9 @@ h2{margin:0 0 14px;color:#075985;font-size:18px}.grid{display:grid;grid-template
 <div style="position:absolute;left:-10000px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
 <div style="margin-top:20px"><button class="btn" id="submit" type="submit">आवेदन जमा करें</button></div>
 <div id="message" class="msg" role="status" aria-live="polite"></div>
-</form><div class="footer">🙏 श्री अरिहंत विकास सेवा समिति · जैन पाठशाला, भीलवाड़ा 🙏</div>
+</form>
+<section id="done" role="status"><div class="tick">✅</div><h2>आवेदन जमा हो गया</h2><p>Admin / Teacher की जाँच और स्वीकृति के बाद ही विद्यार्थी का नाम पाठशाला में जोड़ा जाएगा।</p><div class="ref" id="doneRef"></div><div class="row"><a class="primary" href="index.html">🏠 मुख्य पृष्ठ पर जाएँ</a><button class="alt" type="button" id="another">➕ एक और आवेदन</button></div></section>
+<div class="footer">🙏 श्री अरिहंत विकास सेवा समिति · जैन पाठशाला, भीलवाड़ा 🙏</div>
 </main>
 <script>
 const endpoint=SUPABASE_URL+'/functions/v1/parent-registration';
@@ -57,8 +62,9 @@ form.addEventListener('submit',async e=>{
   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify(d)});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.error||'आवेदन जमा नहीं हो सका।');
-  form.reset();msg.className='msg ok';msg.textContent='✅ आपका आवेदन सफलतापूर्वक जमा हो गया है। आवेदन संख्या: '+j.reference+'. Admin / Teacher की जाँच और स्वीकृति के बाद ही विद्यार्थी का नाम पाठशाला में जोड़ा जाएगा।';
+  form.reset();msg.className='msg';msg.textContent='';form.style.display='none';document.getElementById('doneRef').textContent='आवेदन संख्या: '+j.reference;document.getElementById('done').style.display='block';window.scrollTo(0,0);
  }catch(err){msg.className='msg err';msg.textContent='❌ '+err.message;}
  finally{btn.disabled=false;btn.textContent='आवेदन जमा करें';}
 });
+document.getElementById('another').onclick=()=>{document.getElementById('done').style.display='none';form.style.display='';window.scrollTo(0,0);};
 </script></body></html>
