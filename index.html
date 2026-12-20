@@ -540,7 +540,7 @@ body.mode-landing .app-main{max-width:1560px;padding:18px;}
   </div>
 </header>
 <main class="app-main" id="appMain"><div class="spinner"></div></main>
-<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v21</div></footer>
+<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v22</div></footer>
 <div class="modal-bg hidden" id="modalBg"><div class="modal" id="modalBox"></div></div>
 
 <script src="config.js"></script>
@@ -905,6 +905,7 @@ async function showLanding(){
             <button class="role r-parent" onclick="showParentSearch()"><span class="ri">${ic('users')}</span><b>${tx('r_parent')}</b><small>${tx('r_parent_s')}</small></button>
           </div>`}
           <a href="parent-registration.html" class="btn btn-gold btn-w" style="margin-top:14px;text-decoration:none;">📝 नए विद्यार्थी का प्रवेश आवेदन</a>
+          <button class="btn btn-ghost btn-w" style="margin-top:8px;" onclick="mShareApp()">📤 App शेयर करें / Home Screen पर Install करें</button>
         </div>
         <div class="lp-sec">${ic('shield')}<span>${tx('secure')}</span></div>
       </div>
@@ -3564,6 +3565,70 @@ if('serviceWorker' in navigator){
     }).catch(()=>{});
   });
 }
+// ── Share app + Install guide (Android / iPhone) ─────────────────────
+const APP_FEATURES=[
+  'अभिभावक अपने बच्चे की उपस्थिति, रेटिंग और मासिक पुरस्कार देख सकते हैं',
+  'नए विद्यार्थी का ऑनलाइन प्रवेश आवेदन',
+  'ऑनलाइन कक्षा का link (शिक्षक द्वारा भेजा गया)',
+  'जैन पंचांग — तिथि, चौघड़िया, पच्चक्खाण',
+  'कक्षा की फोटो, जन्मदिन और पुरस्कार विजेता',
+  'हिंदी / English और डार्क मोड, मोबाइल पर App की तरह'
+];
+const APP_STEPS={
+  android:[
+    'Chrome browser में यह link खोलें (WhatsApp में खुले तो ⋮ दबाकर "Chrome में खोलें" चुनें)।',
+    'ऊपर दाईं ओर ⋮ (तीन बिंदु) दबाएँ।',
+    '"Install app" या "Add to Home screen" चुनें।',
+    '"Install" दबाएँ — Home screen पर "जैन पाठशाला" का icon आ जाएगा।'
+  ],
+  ios:[
+    'यह link केवल Safari में खोलें (WhatsApp / Chrome में खुले तो link copy करके Safari में paste करें)।',
+    'नीचे बीच में Share बटन ⬆️ (डिब्बे से ऊपर जाता तीर) दबाएँ।',
+    'नीचे scroll करके "Add to Home Screen" चुनें।',
+    'ऊपर दाईं ओर "Add" दबाएँ — Home screen पर "जैन पाठशाला" का icon आ जाएगा।'
+  ]
+};
+function appUrl(){return new URL('./',location.href).href;}
+function appShareText(plat){
+  const name=plat==='ios'?'iPhone (iOS)':'Android';
+  return '🙏 जय जिनेन्द्र!\n*जैन पाठशाला* — श्री अरिहन्त विकास समिति, भीलवाड़ा\n\n✨ App की विशेषताएँ:\n'
+    +APP_FEATURES.map(x=>'• '+x).join('\n')
+    +'\n\n📲 '+name+' में Install कैसे करें:\n'
+    +APP_STEPS[plat].map((x,i)=>(i+1)+'. '+x).join('\n')
+    +'\n\n🔗 App link:\n'+appUrl();
+}
+function mShareApp(tab){
+  const ua=navigator.userAgent||'';
+  const plat=tab||window._shTab||(/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ios':'android');
+  window._shTab=plat;
+  const tb=(k,l)=>`<button class="btn ${plat===k?'btn-gold':'btn-ghost'} btn-sm" onclick="mShareApp('${k}')">${l}</button>`;
+  const standalone=window.matchMedia&&matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+  openModal(`
+    <h3>📤 App शेयर करें / Install करें</h3>
+    ${standalone?'<div class="alert alert-ok mb-3" style="font-size:12px;">✅ आपने App पहले से Install कर रखा है।</div>':''}
+    <div style="font-weight:800;margin:4px 0 6px;">✨ App की विशेषताएँ</div>
+    <ul style="margin:0 0 12px 18px;padding:0;font-size:13px;line-height:1.6;">${APP_FEATURES.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <div class="flex gap-2 flex-wrap mb-2">${tb('android','🤖 Android')}${tb('ios','🍎 iPhone (iOS)')}</div>
+    <div style="font-weight:800;margin:6px 0;">📲 ${plat==='ios'?'iPhone':'Android'} में Home Screen पर Install करें</div>
+    <ol style="margin:0 0 10px 18px;padding:0;font-size:13px;line-height:1.7;">${APP_STEPS[plat].map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+    ${plat==='android'&&_dip?'<button class="btn btn-sky btn-w mb-2" onclick="installApp()">📲 अभी इस फ़ोन पर Install करें</button>':''}
+    <div style="font-weight:800;margin:10px 0 6px;">📤 ${plat==='ios'?'iPhone वालों':'Android वालों'} को भेजें</div>
+    <div class="flex gap-2 flex-wrap">
+      <button class="btn btn-gold btn-sm" onclick="shareAppWa('${plat}')">💬 WhatsApp पर भेजें</button>
+      ${navigator.share?`<button class="btn btn-sky btn-sm" onclick="shareAppNative('${plat}')">📤 अन्य App से भेजें</button>`:''}
+      <button class="btn btn-ghost btn-sm" onclick="shareAppCopy('${plat}')">📋 संदेश Copy करें</button>
+    </div>
+    <div style="font-size:11px;color:#64748b;margin-top:8px;">संदेश में विशेषताएँ, ${plat==='ios'?'iPhone':'Android'} के Install steps और App link जाएगा।</div>
+    <div class="flex gap-3 mt-3"><button class="btn btn-ghost btn-w" onclick="closeModal()">बंद करें</button></div>`);
+}
+function shareAppWa(plat){window.open('https://wa.me/?text='+encodeURIComponent(appShareText(plat)),'_blank','noopener');}
+async function shareAppNative(plat){try{await navigator.share({title:'जैन पाठशाला',text:appShareText(plat)});}catch(e){}}
+async function shareAppCopy(plat){
+  const t=appShareText(plat);
+  try{await navigator.clipboard.writeText(t);toast('📋 संदेश Copy हो गया');}
+  catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('📋 संदेश Copy हो गया');}catch(_){toast('Copy नहीं हो सका');}ta.remove();}
+}
+
 let _dip=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_dip=e;const b=document.getElementById('installBtn');if(b)b.style.display='inline-flex';});
 window.addEventListener('appinstalled',()=>{_dip=null;const b=document.getElementById('installBtn');if(b)b.style.display='none';});
