@@ -540,7 +540,7 @@ body.mode-landing .app-main{max-width:1560px;padding:18px;}
   </div>
 </header>
 <main class="app-main" id="appMain"><div class="spinner"></div></main>
-<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v24</div></footer>
+<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v25</div></footer>
 <div class="modal-bg hidden" id="modalBg"><div class="modal" id="modalBox"></div></div>
 
 <script src="config.js"></script>
@@ -799,6 +799,7 @@ window.addEventListener('load',()=>{
   if(s)try{ME=JSON.parse(s);}catch(e){}
   document.documentElement.lang=LANG();
   applyChrome();
+  if(jpLinkSid()){jpOpenParentLink();}else
   ME?(routeMe(),readVisitorCount()):showLanding();
   startClock();
   liveTick();
@@ -1408,7 +1409,7 @@ async function showAdmin(){
         </div>
 
         <div id="wp-r" class="hidden">
-          <div class="alert alert-info">🖼️ अभिभावक पोर्टल में जो विवरण दिखता है (उपस्थिति, रेटिंग, पुरस्कार) उसकी <b>सुंदर Image</b> बनाकर अभिभावक को WhatsApp पर भेजें। Image पर <b>समिति का Logo और पंजीयन संख्या</b> अपने-आप लगती है। (मोबाइल नंबर / पता Image में नहीं जाता।)</div>
+          <div class="alert alert-info">🖼️ अभिभावक पोर्टल में जो विवरण दिखता है (उपस्थिति, रेटिंग, पुरस्कार) उसकी <b>सुंदर Image</b> बनाकर अभिभावक को WhatsApp पर भेजें। Image पर <b>समिति का Logo और पंजीयन संख्या</b> अपने-आप लगती है। (मोबाइल नंबर / पता Image में नहीं जाता।) Image न जाए तो <b>🔗 Link</b> बटन से सीधा Link भेजें — अभिभावक दबाकर रिपोर्ट देख लेंगे।</div>
           <div class="card">
             <div class="form-group"><label>🔍 विद्यार्थी / अभिभावक खोजें</label>
               <input type="text" id="jpRepQ" oninput="jpRepRender()" placeholder="नाम या मोबाइल टाइप करें…"></div>
@@ -3136,7 +3137,7 @@ function jpRepRender(){
     const nums=[waPhone(s.father_phone),waPhone(s.mother_phone)].filter(Boolean);
     return `<tr><td><b>${esc(s.salutation||'')} ${esc(s.name)}</b><div style="font-size:11px;color:#64748b;">कक्षा: ${esc(s.class||'-')}</div></td>
     <td style="font-size:12px;">${esc(s.father_name||'')}${s.father_name&&s.mother_name?' / ':''}${esc(s.mother_name||'')}${nums.length?'':'<div style="color:#b91c1c;">📵 मोबाइल नहीं</div>'}</td>
-    <td><button class="btn ${sent[s.id]?'btn-ghost':'btn-green'} btn-sm" onclick="jpRepOpen('${s.id}')">${sent[s.id]?'✓ फिर भेजें':'🖼️ रिपोर्ट'}</button></td></tr>`;}).join('')}</tbody></table></div>`;
+    <td><button class="btn ${sent[s.id]?'btn-ghost':'btn-green'} btn-sm" onclick="jpRepOpen('${s.id}')">${sent[s.id]?'✓ फिर भेजें':'🖼️ रिपोर्ट'}</button> <button class="btn btn-sky btn-sm" onclick="jpLinkSendRow('${s.id}')">🔗 Link</button></td></tr>`;}).join('')}</tbody></table></div>`;
 }
 
 async function jpReportData(sid){
@@ -3250,6 +3251,54 @@ async function jpDrawReport(d){
   return out;
 }
 
+// ── v25: अभिभावक को सीधा Link (Image न जा सके तो Link भेजें) ──
+function jpLinkSid(){const m=(location.hash||'').match(/[#&]report=([^&]+)/);return m?decodeURIComponent(m[1]):'';}
+function jpReportLink(sid){return location.origin+location.pathname+'#report='+encodeURIComponent(sid);}
+async function jpOpenParentLink(){
+  const sid=jpLinkSid();
+  setMode('');setMain('<div class="spinner"></div>');
+  try{
+    const a=await dbGet('students?id=eq.'+encodeURIComponent(sid)+'&select=id,father_phone,mother_phone&limit=1');
+    const s=a&&a[0];
+    if(!s){setMain('<div class="alert alert-err" style="max-width:460px;margin:20px auto;">यह Link सही नहीं है। कृपया पाठशाला से नया Link माँगें।</div>');return;}
+    gateParentView(s.id,s.father_phone||'',s.mother_phone||'');
+  }catch(e){setMain('<div class="alert alert-err" style="max-width:460px;margin:20px auto;">Error: '+esc(e.message)+'</div>');}
+}
+function jpLinkCaption(s,name){
+  const kid=(s.salutation==='Ms'?'आपकी पुत्री ':'आपके पुत्र ')+(s.name||'');
+  return `🙏 जय जिनेन्द्र ${name?name+' जी':'अभिभावक जी'},\n\n${kid} की जैन पाठशाला प्रगति रिपोर्ट देखने के लिए नीचे का Link दबाएँ।\n(पिता/माता के पंजीकृत मोबाइल के अंतिम 4 अंक डालने पर रिपोर्ट खुलेगी)\n\n${jpReportLink(s.id)}\n\n${JP_ORG.name}\n${JP_ORG.reg}`;
+}
+// from list row: pick parent and open WhatsApp with the link
+function jpLinkSendRow(sid){
+  const s=_repStus.find(x=>x.id===sid);if(!s)return;
+  const rec=[['पिता',s.father_name,waPhone(s.father_phone)],['माता',s.mother_name,waPhone(s.mother_phone)]].filter(r=>r[2]).filter((r,i,a)=>a.findIndex(x=>x[2]===r[2])===i);
+  _repStu=s;_repRecips=rec;
+  jpLinkOpenModal();
+}
+function jpLinkOpenModal(){
+  const s=_repStu,rec=_repRecips;
+  openModal(`<h3>🔗 रिपोर्ट Link — ${esc(s.salutation||'')} ${esc(s.name)}</h3>
+    <div class="alert alert-info" style="font-size:13px;">इस Link को दबाते ही अभिभावक के फ़ोन में रिपोर्ट खुलेगी (अंतिम 4 अंक डालकर)। Image भेजने की ज़रूरत नहीं।</div>
+    ${rec.length?`<div class="form-group"><label>किसे भेजना है</label><select id="repTo">${rec.map((r,i)=>`<option value="${i}">${r[0]}${r[1]?' — '+esc(r[1]):''} · 📱 ${r[2].slice(2)}</option>`).join('')}</select></div>`:'<div class="alert alert-warn">मोबाइल नंबर नहीं है — Link कॉपी करके किसी भी तरह भेज सकते हैं।</div>'}
+    <div class="form-group"><label>Link</label><input type="text" id="repLinkTxt" readonly value="${esc(jpReportLink(s.id))}" onclick="this.select()"></div>
+    <div class="flex" style="gap:8px;flex-wrap:wrap;">
+      ${rec.length?'<button class="btn btn-green" style="flex:1;" onclick="jpLinkSend()">📲 WhatsApp पर Link भेजें</button>':''}
+      <button class="btn btn-sky" onclick="jpLinkCopy()">📋 Link Copy</button>
+      <button class="btn btn-ghost" onclick="closeModal()">बंद करें</button>
+    </div>`);
+}
+function jpLinkSend(){
+  const r=_repRecips[parseInt(document.getElementById('repTo')?.value||'0')]||null;
+  if(!r||!_repStu)return;
+  waOpen('https://wa.me/'+r[2]+'?text='+encodeURIComponent(jpLinkCaption(_repStu,r[1])));
+  repSentMark(_repStu.id);jpRepRender();
+}
+async function jpLinkCopy(){
+  const t=jpReportLink(_repStu.id);
+  try{await navigator.clipboard.writeText(t);}catch(e){const i=document.getElementById('repLinkTxt');if(i){i.select();document.execCommand('copy');}}
+  toast('✅ Link कॉपी हो गया');
+}
+
 function jpRepFileName(){return 'Pragati-Report-'+String(_repStu?.name||'student').replace(/[^\w\u0900-\u097F-]+/g,'_')+'.png';}
 async function jpRepOpen(sid){
   openModal('<h3>🖼️ प्रगति रिपोर्ट</h3><div class="spinner"></div><p style="text-align:center;font-size:13px;color:#64748b;">रिपोर्ट बन रही है…</p>');
@@ -3267,6 +3316,7 @@ async function jpRepOpen(sid){
         :'<div class="alert alert-warn" style="margin-top:12px;">इस विद्यार्थी के अभिभावक का सही मोबाइल नंबर नहीं है — Image सेव करके अपने आप भेज सकते हैं।</div>'}
       <div class="flex" style="gap:8px;flex-wrap:wrap;margin-top:10px;">
         ${_repRecips.length?'<button class="btn btn-green" style="flex:1;" onclick="jpRepSend()">📲 WhatsApp पर भेजें</button>':''}
+        <button class="btn btn-gold" onclick="jpLinkOpenModal()">🔗 Image नहीं जा रही? Link भेजें</button>
         <button class="btn btn-sky" onclick="jpRepDownload()">⬇️ Image सेव करें</button>
         <button class="btn btn-ghost" onclick="closeModal()">बंद करें</button>
       </div>
