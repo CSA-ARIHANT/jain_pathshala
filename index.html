@@ -540,7 +540,7 @@ body.mode-landing .app-main{max-width:1560px;padding:18px;}
   </div>
 </header>
 <main class="app-main" id="appMain"><div class="spinner"></div></main>
-<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v19</div></footer>
+<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v20</div></footer>
 <div class="modal-bg hidden" id="modalBg"><div class="modal" id="modalBox"></div></div>
 
 <script src="config.js"></script>
@@ -1274,13 +1274,14 @@ async function showAdmin(){
         </div>
         ${!tc?'<div class="empty"><div>📚</div><p>कोई शिक्षक नहीं।</p></div>':`
         <div class="table-wrap"><table>
-          <thead><tr><th>#</th><th>नाम</th><th>संबंध</th><th>📱 मोबाइल</th><th>🎂 जन्म तिथि</th><th>कार्य</th></tr></thead>
+          <thead><tr><th>#</th><th>नाम</th><th>संबंध</th><th>📱 मोबाइल</th><th>🎂 जन्म तिथि</th><th>🎓 तरीका</th><th>कार्य</th></tr></thead>
           <tbody>${teachers.map((t,i)=>`<tr>
             <td>${i+1}</td>
             <td><b>${t.salutation} ${t.name}</b></td>
             <td>${t.relation_type||''} ${t.relation_name||''}</td>
             <td>${t.phone||'-'}</td>
             <td>${fmtDate(t.dob)}</td>
+            <td>${modeBadge(teachMode(t))}</td>
             <td><div class="flex gap-2">
               <button class="btn btn-sky btn-sm" onclick='mEditTeacher(${JSON.stringify(t)})'>✏️</button>
               <button class="btn btn-red btn-sm" onclick="delTeacher('${t.id}','${t.name}')">🗑️</button>
@@ -1625,10 +1626,10 @@ async function computeAttendanceRanking(my){
     if(a!=null&&d!=null){mins=Math.max(0,Math.min(dur,d-a));}
     minutesByStu[r.student_id]=(minutesByStu[r.student_id]||0)+mins;
   });
-  const students=await dbGet('students?select=id,name,salutation,is_active');
+  const students=await dbGet('students?select=id,name,salutation,is_active,source,mode_override,auto_mode');
   const infoById={};(students||[]).forEach(s=>infoById[s.id]=s);
   return Object.entries(minutesByStu).filter(([sid])=>infoById[sid]?.is_active!==false).map(([sid,mins])=>({
-    id:sid,name:infoById[sid]?.name||'',salutation:infoById[sid]?.salutation||'',
+    id:sid,name:infoById[sid]?.name||'',salutation:infoById[sid]?.salutation||'',mode:stuMode(infoById[sid]),
     mins,ratio:mins/totalMinutes
   })).sort((a,b)=>b.ratio-a.ratio);
 }
@@ -1646,7 +1647,7 @@ async function computePerformanceRanking(my){
   const ids=Object.keys(pm);
   const infoById={};let ageDaysById={};
   if(ids.length){
-    const studentsInfo=await dbGet('students?id=in.('+ids.join(',')+')&select=id,name,salutation,dob,is_active');
+    const studentsInfo=await dbGet('students?id=in.('+ids.join(',')+')&select=id,name,salutation,dob,is_active,source,mode_override,auto_mode');
     const todayD=new Date();
     (studentsInfo||[]).forEach(s=>{
       infoById[s.id]=s;
@@ -1668,7 +1669,7 @@ async function computePerformanceRanking(my){
       ageBonus=(maxAgeDays-age)/(maxAgeDays-minAgeDays)*0.10; // up to 10% for youngest
     }
     return{
-      id,name:infoById[id]?.name||'',salutation:infoById[id]?.salutation||'',
+      id,name:infoById[id]?.name||'',salutation:infoById[id]?.salutation||'',mode:stuMode(infoById[id]),
       avgRating,ratingCount:rs.length,score:baseScore*(1+ageBonus)
     };
   }).filter(r=>infoById[r.id]?.is_active!==false).sort((a,b)=>b.score-a.score);
@@ -1696,20 +1697,22 @@ async function loadAwardSelection(){
     const attChecked=savedAtt.size?savedAtt:new Set(attRanked.slice(0,attN).map(r=>r.id));
     const perfChecked=savedPerf.size?savedPerf:new Set(perfRanked.slice(0,perfN).map(r=>r.id));
 
-    const attRows=attRanked.map((r,i)=>`<tr>
+    const attRows=attRanked.map((r,i)=>`<tr data-mode="${r.mode}">
       <td style="text-align:center;color:#64748b;">${i+1}</td>
       <td style="text-align:center;"><input type="checkbox" id="aw-att-${r.id}" ${attChecked.has(r.id)?'checked':''}></td>
-      <td>${r.salutation} ${r.name}</td>
+      <td>${r.salutation} ${r.name} ${modeBadge(r.mode)}</td>
       <td style="text-align:right;font-weight:600;">${(r.ratio*100).toFixed(1)}%</td>
     </tr>`).join('');
-    const perfRows=perfRanked.map((r,i)=>`<tr>
+    const perfRows=perfRanked.map((r,i)=>`<tr data-mode="${r.mode}">
       <td style="text-align:center;color:#64748b;">${i+1}</td>
       <td style="text-align:center;"><input type="checkbox" id="aw-perf-${r.id}" ${perfChecked.has(r.id)?'checked':''}></td>
-      <td>${r.salutation} ${r.name}</td>
+      <td>${r.salutation} ${r.name} ${modeBadge(r.mode)}</td>
       <td style="text-align:right;font-weight:600;">★${r.avgRating.toFixed(1)}</td>
     </tr>`).join('');
 
     el.innerHTML=`
+      <div class="alert alert-info mb-3" style="padding:8px 12px;font-size:12px;">ℹ️ पुरस्कार सूची में ऑफलाइन, ऑनलाइन और दोनों — सभी विद्यार्थी एक साथ गिने जाते हैं (उपस्थिति भरते समय चुना गया तरीका हर विद्यार्थी के साथ दिखता है)। नीचे फ़िल्टर से केवल देखने की सूची छाँट सकते हैं; चुने हुए ✓ बने रहते हैं।</div>
+      <div class="flex gap-2 flex-wrap mb-3" id="awModeFilter">${[['all','सभी'],['offline','🏫 ऑफलाइन'],['online','🌐 ऑनलाइन'],['both','🏫🌐 दोनों']].map(([k,l])=>`<button class="btn ${k==='all'?'btn-gold':'btn-ghost'} btn-sm" data-k="${k}" onclick="awFilterMode('${k}')">${l}</button>`).join('')}</div>
       <div class="card mb-3">
         <div class="card-title">🏅 उपस्थिति रैंकिंग — टॉप ${attN} पहले से ✓ (बदल सकते हैं)</div>
         <div style="max-height:320px;overflow-y:auto;">
@@ -1727,6 +1730,11 @@ async function loadAwardSelection(){
       <button class="btn btn-gold" onclick="saveAwardSelection()">✅ पुरस्कार सहेजें</button>
       <div id="awSaveMsg" class="mt-3"></div>`;
   }catch(e){el.innerHTML='<div class="alert alert-err">Error: '+e.message+'</div>';}
+}
+
+function awFilterMode(k){
+  document.querySelectorAll('#awardsDiv tr[data-mode]').forEach(tr=>{tr.style.display=(k==='all'||tr.dataset.mode===k)?'':'none';});
+  document.querySelectorAll('#awModeFilter button').forEach(b=>{b.className='btn '+(b.dataset.k===k?'btn-gold':'btn-ghost')+' btn-sm';});
 }
 
 async function saveAwardSelection(){
@@ -1994,6 +2002,7 @@ function mAddTeacher(){
       <div class="form-group"><label>🎂 जन्म तिथि</label><input type="date" id="tdob"></div>
     </div>
     <div class="form-group"><label>🔐 PIN (4 अंक)*</label><input type="password" id="tpin" maxlength="4"></div>
+    <div class="form-group"><label>🎓 पढ़ाने का तरीका</label>${modeSelectHTML('tmode','',true)}<small style="font-size:11px;color:#94a3b8;">ऑटो: ऑफलाइन माना जाता है; शिक्षक जब ऑनलाइन कक्षा Schedule करता है तो अपने-आप "दोनों" हो जाता है।</small></div>
     <div id="terr"></div>
     <div class="flex gap-3 mt-3">
       <button class="btn btn-gold btn-w" onclick="doAddTeacher()">जोड़ें</button>
@@ -2002,11 +2011,11 @@ function mAddTeacher(){
 }
 
 async function doAddTeacher(){
-  const sal=g('ts'),name=g('tn'),rel=g('tr'),rnm=g('trn'),ph=g('tph'),pin=g('tpin'),dob=g('tdob');
+  const sal=g('ts'),name=g('tn'),rel=g('tr'),rnm=g('trn'),ph=g('tph'),pin=g('tpin'),dob=g('tdob'),tmode=g('tmode');
   if(!name){merr('terr','नाम आवश्यक।');return;}
   if(pin.length!==4){merr('terr','PIN 4 अंक का होना चाहिए।');return;}
   try{
-    await dbPost('teachers',{salutation:sal,name,relation_type:rel||null,relation_name:rnm||null,phone:ph||null,dob:dob||null,pin});
+    await dbPost('teachers',{salutation:sal,name,relation_type:rel||null,relation_name:rnm||null,phone:ph||null,dob:dob||null,pin,mode_override:tmode||null});
     closeModal();showAdmin();
   }catch(e){merr('terr','Error: '+e.message);}
 }
@@ -2027,6 +2036,7 @@ function mEditTeacher(t){
       <div class="form-group"><label>🎂 जन्म तिथि</label><input type="date" id="etdob" value="${t.dob||''}"></div>
     </div>
     <div class="form-group"><label>🔐 PIN*</label><input type="password" id="etpin" value="${t.pin||''}" maxlength="4"></div>
+    <div class="form-group"><label>🎓 पढ़ाने का तरीका</label>${modeSelectHTML('etmode',t.mode_override||'',true)}<small style="font-size:11px;color:#94a3b8;">अभी लागू: ${MODE_META[teachMode(t)].ic} ${MODE_META[teachMode(t)].t}${t.mode_override?' (हाथ से चुना)':' (ऑटो)'}</small></div>
     <div id="eterr"></div>
     <div class="flex gap-3 mt-3">
       <button class="btn btn-gold btn-w" onclick="doEditTeacher('${t.id}')">सहेजें</button>
@@ -2035,11 +2045,11 @@ function mEditTeacher(t){
 }
 
 async function doEditTeacher(id){
-  const sal=g('ets'),name=g('etn'),rel=g('etr'),rnm=g('etrn'),ph=g('etph'),pin=g('etpin'),dob=g('etdob');
+  const sal=g('ets'),name=g('etn'),rel=g('etr'),rnm=g('etrn'),ph=g('etph'),pin=g('etpin'),dob=g('etdob'),etmode=g('etmode');
   if(!name){merr('eterr','नाम आवश्यक।');return;}
   if(pin.length!==4){merr('eterr','PIN 4 अंक।');return;}
   try{
-    await dbPatch('teachers?id=eq.'+id,{salutation:sal,name,relation_type:rel||null,relation_name:rnm||null,phone:ph||null,dob:dob||null,pin});
+    await dbPatch('teachers?id=eq.'+id,{salutation:sal,name,relation_type:rel||null,relation_name:rnm||null,phone:ph||null,dob:dob||null,pin,mode_override:etmode||null});
     closeModal();showAdmin();
   }catch(e){merr('eterr','Error: '+e.message);}
 }
@@ -2128,14 +2138,14 @@ async function loadTeacherRankings(){
       computeAttendanceRanking(my),
       computePerformanceRanking(my)
     ]);
-    const attRows=attRanked.map((r,i)=>`<tr>
+    const attRows=attRanked.map((r,i)=>`<tr data-mode="${r.mode}">
       <td style="text-align:center;color:#64748b;">${i+1}</td>
-      <td>${r.salutation} ${r.name}</td>
+      <td>${r.salutation} ${r.name} ${modeBadge(r.mode)}</td>
       <td style="text-align:right;font-weight:600;">${(r.ratio*100).toFixed(1)}%</td>
     </tr>`).join('');
-    const perfRows=perfRanked.map((r,i)=>`<tr>
+    const perfRows=perfRanked.map((r,i)=>`<tr data-mode="${r.mode}">
       <td style="text-align:center;color:#64748b;">${i+1}</td>
-      <td>${r.salutation} ${r.name}</td>
+      <td>${r.salutation} ${r.name} ${modeBadge(r.mode)}</td>
       <td style="text-align:right;font-weight:600;">★${r.avgRating.toFixed(1)}</td>
     </tr>`).join('');
     el.innerHTML=`
@@ -2233,7 +2243,7 @@ async function loadMergedSheet(cdId,date,keep){
   if(!keep)el.innerHTML='<div class="spinner"></div>';
   const my=date.substring(0,7);
   try{
-    const exAtt=await dbGet('attendance?class_date_id=eq.'+cdId+'&select=student_id,status,locked,edited_once,arrival_time,departure_time');
+    const exAtt=await dbGet('attendance?class_date_id=eq.'+cdId+'&select=student_id,status,locked,edited_once,arrival_time,departure_time,mode');
     const am={};(exAtt||[]).forEach(r=>am[r.student_id]=r);
     const exPerf=await dbGet('performance?class_date_id=eq.'+cdId+'&select=student_id,rating,locked,edited_once');
     const pm={};(exPerf||[]).forEach(r=>pm[r.student_id]=r);
@@ -2244,13 +2254,19 @@ async function loadMergedSheet(cdId,date,keep){
       <div style="font-size:12px;color:#64748b;margin-bottom:12px;">🔒 पहला = उपस्थिति Lock | 🔒 दूसरा = रेटिंग Lock (बटन के बाद, स्टार्स से पहले) | ★1=कमज़ोर ★5=श्रेष्ठ | पहले उपस्थित दर्ज करें, तभी रेटिंग दी जा सकती है</div>
       <div id="mMsg-${cdId}" class="mb-3"></div>
       <div id="photoBox-${cdId}" class="mb-3"></div>
-      ${[...stu.filter(x=>x.source!=='online'),...stu.filter(x=>x.source==='online')].map((s,i,_ord)=>{
-        const _on=s.source==='online';
-        const _first=i===0||((_ord[i-1].source==='online')!==_on);
-        const _num=_on?_ord.filter(x=>x.source==='online').indexOf(s)+1:i+1;
-        const _hdr=_first?`<div style="font-weight:800;color:${_on?'#1d4ed8':'#166534'};margin:14px 0 6px;">${_on?'🌐 ऑनलाइन विद्यार्थी':'🏫 ऑफलाइन विद्यार्थी'}</div>`:'';
+      ${MODE_ORDER.flatMap(m=>stu.filter(x=>stuMode(x)===m)).map((s,i,_ord)=>{
+        const _m=stuMode(s);
+        const _first=i===0||stuMode(_ord[i-1])!==_m;
+        const _num=_ord.filter(x=>stuMode(x)===_m).indexOf(s)+1;
+        const _hdr=_first?`<div style="font-weight:800;color:${MODE_META[_m].c};margin:14px 0 6px;">${MODE_META[_m].ic} ${MODE_META[_m].t} विद्यार्थी</div>`:'';
         const arec=am[s.id];
         const alocked=arec?.locked&&arec?.edited_once;
+        // how this student attends THIS class: saved value → teacher's pick on screen → student's usual mode
+        window._attModeSel=window._attModeSel||{};
+        const _k=cdId+'-'+s.id;
+        const curMode=arec?.mode||window._attModeSel[_k]||(stuMode(s)==='online'?'online':'offline');
+        window._attModeSel[_k]=curMode;
+        const _mb=(v,lab)=>`<button type="button" id="amd-${cdId}-${s.id}-${v}" onclick="${alocked?`showLockMsg('mMsg-${cdId}')`:`setAttMode('${s.id}','${cdId}','${date}','${v}')`}" style="padding:3px 8px;font-size:12px;border-radius:14px;cursor:pointer;border:1.5px solid ${curMode===v?MODE_META[v].c:'#cbd5e1'};background:${curMode===v?MODE_META[v].bg:'#fff'};color:${curMode===v?MODE_META[v].c:'#64748b'};font-weight:${curMode===v?'800':'600'};">${lab}</button>`;
         const isPresent=arec?.status==='present';
         const isAbsent=arec?.status==='absent';
         const pStyle=isPresent
@@ -2265,7 +2281,8 @@ async function loadMergedSheet(cdId,date,keep){
         const plocked=prec?.locked&&prec?.edited_once;
         const pdisabled=plocked||!isPresent;
         return `${_hdr}<div class="att-row" style="flex-wrap:wrap;align-items:flex-start;">
-          <div class="att-name" style="width:100%;">${_num}. ${s.salutation} ${s.name}</div>
+          <div class="att-name" style="width:100%;">${_num}. ${s.salutation} ${s.name}
+            <span style="margin-left:8px;display:inline-flex;gap:4px;vertical-align:middle;" title="इस कक्षा में कैसे आया">${_mb('offline','🏫 ऑफलाइन')}${_mb('online','🌐 ऑनलाइन')}</span></div>
           <button id="ap-${cdId}-${s.id}"
             onclick="${alocked?`showLockMsg('mMsg-${cdId}')`:`markAtt('${s.id}','present','${date}','${my}','${cdId}')`}"
             style="width:38px;height:38px;border-radius:8px;cursor:${alocked?'not-allowed':'pointer'};font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;position:relative;transition:all .15s;${pStyle}">✓</button>
@@ -2312,6 +2329,28 @@ async function updateAttTime(sid,cdId,date,field,value){
   }
 }
 
+// Teacher picks how a student attended this class (offline / online). Updates the saved record (if any) and the student's automatic mode.
+async function setAttMode(sid,cdId,date,m){
+  window._attModeSel=window._attModeSel||{};
+  window._attModeSel[cdId+'-'+sid]=m;
+  ['offline','online'].forEach(v=>{
+    const b=document.getElementById('amd-'+cdId+'-'+sid+'-'+v);if(!b)return;
+    const on=v===m;
+    b.style.border='1.5px solid '+(on?MODE_META[v].c:'#cbd5e1');b.style.background=on?MODE_META[v].bg:'#fff';
+    b.style.color=on?MODE_META[v].c:'#64748b';b.style.fontWeight=on?'800':'600';
+  });
+  try{
+    const ex=await dbGet('attendance?student_id=eq.'+sid+'&class_date_id=eq.'+cdId+'&select=id,locked,edited_once');
+    const rec=ex?.[0];
+    if(!rec)return; // not marked yet — mode is saved together with ✓/✗
+    if(rec.locked&&rec.edited_once){showLockMsg('mMsg-'+cdId);await loadMergedSheet(cdId,date,true);return;}
+    await dbPatch('attendance?student_id=eq.'+sid+'&class_date_id=eq.'+cdId,{mode:m});
+    await syncAutoMode(sid);
+    toast('तरीका सहेजा ✓',1000);
+    setTimeout(()=>loadMergedSheet(cdId,date,true),300);
+  }catch(e){showLockMsg('mMsg-'+cdId,'❌ Error: '+e.message);}
+}
+
 async function markAtt(sid,status,date,my,cdId){
   const msgElId='mMsg-'+cdId;
   const msgEl=document.getElementById(msgElId);
@@ -2349,7 +2388,7 @@ async function markAtt(sid,status,date,my,cdId){
     const rec=ex?.[0];
     if(rec?.locked&&rec?.edited_once){showLockMsg(msgElId);await loadMergedSheet(cdId,date,true);return;}
     const newEditedOnce=!!rec;
-    const payload={status,locked:true,edited_once:newEditedOnce};
+    const payload={status,locked:true,edited_once:newEditedOnce,mode:(window._attModeSel&&window._attModeSel[cdId+'-'+sid])||'offline'};
     if(status==='present'){
       // Default to 7:00 PM–8:00 PM unless already set (or the teacher's current field values)
       const atEl=document.getElementById('at-'+cdId+'-'+sid);
@@ -2377,6 +2416,7 @@ async function markAtt(sid,status,date,my,cdId){
       try{await dbDelete('performance?student_id=eq.'+sid+'&class_date_id=eq.'+cdId);}
       catch(e){console.error('clear performance on absent failed:',e);}
     }
+    await syncAutoMode(sid);
     if(msgEl)msgEl.innerHTML='';
     toast('उपस्थिति सहेजी ✓',1200);
     // Refresh in background to sync lock state — colors already updated instantly above
@@ -2432,8 +2472,42 @@ function showLockMsg(elId,msg){
   if(el)el.innerHTML='<div class="alert alert-err">'+(msg||'🔒 यह रिकॉर्ड Lock हो चुका है। बदलने के लिए Admin से संपर्क करें।')+'</div>';
 }
 
+// ── Double-entry warning ─────────────────────────────────────────
+const _dn=x=>String(x||'').toLowerCase().replace(/\b(shri|smt|mr|mrs|ms|sh|late)\b\.?/g,'').replace(/[^a-z0-9\u0900-\u097f]/g,'');
+const _dp=x=>String(x||'').replace(/\D/g,'').slice(-10);
+// Looks at the LIVE student list (not the screen copy) and returns old entries that look like the same child, each with the reasons.
+async function findStudentDuplicates(c,excludeId){
+  const all=await dbGet('students?select=id,salutation,name,father_name,father_phone,mother_name,mother_phone,dob,class,joining_date,is_active,source,mode_override,auto_mode');
+  const cn=_dn(c.name),cph=[_dp(c.father_phone),_dp(c.mother_phone)].filter(x=>x.length===10),cf=_dn(c.father_name);
+  const out=[];
+  (all||[]).forEach(o=>{
+    if(excludeId!=null&&String(o.id)===String(excludeId))return;
+    const why=[];
+    if(cn&&_dn(o.name)===cn)why.push('नाम एक जैसा');
+    const oph=[_dp(o.father_phone),_dp(o.mother_phone)].filter(x=>x.length===10);
+    if(cph.some(x=>oph.includes(x)))why.push('मोबाइल नंबर एक जैसा');
+    if(c.dob&&o.dob===c.dob&&cf.length>2&&_dn(o.father_name)===cf)why.push('जन्म तिथि + पिता का नाम एक जैसा');
+    if(why.length)out.push({o,why});
+  });
+  return out;
+}
+function dupBoxHTML(list,retry){
+  const rows=list.map(({o,why})=>`<div style="border:1px solid #fcd34d;background:#fffbeb;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px;">
+    <b>${esc((o.salutation||'')+' '+(o.name||''))}</b> ${modeBadge(stuMode(o))} ${o.is_active===false?'<span class="wa-badge">Inactive</span>':''}
+    <div style="color:#92400e;font-weight:700;">⚠️ ${why.map(esc).join(' • ')}</div>
+    <div>पिता: ${esc(o.father_name||'-')}${o.father_phone?' ('+esc(o.father_phone)+')':''} &nbsp;|&nbsp; माता: ${esc(o.mother_name||'-')}${o.mother_phone?' ('+esc(o.mother_phone)+')':''}</div>
+    <div>जन्म: ${o.dob?fmtDate(o.dob):'-'} &nbsp;|&nbsp; कक्षा: ${esc(o.class||'-')} &nbsp;|&nbsp; प्रवेश: ${o.joining_date?fmtDate(o.joining_date):'-'}</div>
+  </div>`).join('');
+  return `<div class="alert alert-err" style="margin-top:10px;"><b>⚠️ संभावित डुप्लीकेट एंट्री (${list.length})</b><br>सहेजने से पहले पुरानी एंट्री देख लें:${rows}
+    <div class="flex gap-2 flex-wrap mt-2">
+      <button class="btn btn-gold btn-sm" onclick="window._dupSkip=true;${retry}">✅ पुरानी देख ली — फिर भी सहेजें</button>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal();window._stuFilter='all';">❌ रद्द करें (पुरानी एंट्री सूची में देखें)</button>
+    </div></div>`;
+}
+
 // Student CRUD
 function mAddStudent(){
+  window._dupSkip=false;
   openModal(`
     <h3>✚ नया विद्यार्थी</h3>
     <div class="form-row">
@@ -2463,6 +2537,7 @@ function mAddStudent(){
       <div class="form-group"><label>प्रवेश तिथि <span style="font-size:11px;color:#94a3b8;">(खाली छोड़ें तो पहली कक्षा से अपने आप सेट होगी)</span></label><input type="date" id="sjd"></div>
     </div>
     <div class="form-group"><label>पता</label><input type="text" id="sa"></div>
+    <div class="form-group"><label>🎓 कक्षा का तरीका</label>${modeSelectHTML('smode','',true)}<small style="font-size:11px;color:#94a3b8;">ऑटो: उपस्थिति भरते समय ऑफलाइन/ऑनलाइन चुनने पर विद्यार्थी अपने-आप ऑफलाइन, ऑनलाइन या दोनों बन जाता है।</small></div>
     <div id="serr"></div>
     <div class="flex gap-3 mt-3">
       <button class="btn btn-gold btn-w" onclick="doAddStudent()">जोड़ें</button>
@@ -2472,19 +2547,21 @@ function mAddStudent(){
 
 async function doAddStudent(){
   const sal=g('ss'),name=g('sn'),fn=g('sfn'),fp=g('sfp'),mn=g('smn'),mp=g('smp'),
-    dob=g('sd'),cls=g('sc'),gotra=g('sg'),bg=g('sbg'),email=g('se'),jd=g('sjd'),adr=g('sa');
+    dob=g('sd'),cls=g('sc'),gotra=g('sg'),bg=g('sbg'),email=g('se'),jd=g('sjd'),adr=g('sa'),smode=g('smode');
   if(!name){merr('serr','नाम आवश्यक।');return;}
-  // duplicate guard: same name (ignoring case, spaces, brackets) already exists?
-  const _norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g,'');
-  const _dup=(window._stus||[]).find(x=>_norm(x.name)===_norm(name));
-  if(_dup&&!confirm(`⚠️ "${_dup.salutation||''} ${_dup.name}" पहले से सूची में है।\nक्या फिर भी नया विद्यार्थी जोड़ना है?`))return;
   try{
+    if(!window._dupSkip){
+      const dups=await findStudentDuplicates({name,father_name:fn,father_phone:fp,mother_phone:mp,dob},null);
+      if(dups.length){document.getElementById('serr').innerHTML=dupBoxHTML(dups,'doAddStudent()');return;}
+    }
+    window._dupSkip=false;
     await dbPost('students',{
       salutation:sal,name,
       father_name:fn||null,father_phone:fp||null,
       mother_name:mn||null,mother_phone:mp||null,
       dob:dob||null,class:cls||null,gotra:gotra||null,blood_group:bg||null,
-      email:email||null,joining_date:jd||null,address:adr||null
+      email:email||null,joining_date:jd||null,address:adr||null,
+      mode_override:smode||null
     });
     await showTeacher();
     openModal(`
@@ -2503,12 +2580,31 @@ async function doAddStudent(){
 
 // ── Offline / Online student separation + one-time teacher edit lock ──
 const isAdminMe=()=>ME&&ME.role==='admin';
-const isOnlineStu=s=>s&&s.source==='online';
-window._stuFilter=window._stuFilter||'all';
-function srcBadge(s){
-  return isOnlineStu(s)
-    ? '<span class="wa-badge" style="background:#dbeafe;color:#1d4ed8;">🌐 ऑनलाइन</span>'
-    : '<span class="wa-badge" style="background:#dcfce7;color:#166534;">🏫 ऑफलाइन</span>';
+// Class mode: 'offline' | 'online' | 'both'.
+// Effective mode = manual choice (mode_override) → else automatic (auto_mode, from attendance) → else how the student joined (source).
+const MODE_ORDER=['offline','online','both'];
+const MODE_META={
+  offline:{t:'ऑफलाइन',ic:'🏫',c:'#166534',bg:'#dcfce7'},
+  online:{t:'ऑनलाइन',ic:'🌐',c:'#1d4ed8',bg:'#dbeafe'},
+  both:{t:'दोनों (ऑफलाइन + ऑनलाइन)',ic:'🏫🌐',c:'#6d28d9',bg:'#ede9fe'}
+};
+const stuMode=s=>(s&&(s.mode_override||s.auto_mode))||(s&&s.source==='online'?'online':'offline');
+const teachMode=t=>(t&&(t.mode_override||t.auto_mode))||'offline';
+function modeBadge(m){const x=MODE_META[m]||MODE_META.offline;return `<span class="wa-badge" style="background:${x.bg};color:${x.c};">${x.ic} ${m==='both'?'दोनों':x.t}</span>`;}
+function modeSelectHTML(id,cur,withAuto){
+  const opts=(withAuto?[['','🔄 ऑटो (उपस्थिति के हिसाब से अपने-आप)']]:[]).concat([['offline','🏫 ऑफलाइन'],['online','🌐 ऑनलाइन'],['both','🏫🌐 दोनों']]);
+  return `<select id="${id}">${opts.map(([v,l])=>`<option value="${v}" ${(cur||'')===v?'selected':''}>${l}</option>`).join('')}</select>`;
+}
+// Recalculate a student's automatic mode from the attendance modes actually recorded
+async function syncAutoMode(sid){
+  try{
+    const r=await dbGet('attendance?student_id=eq.'+sid+'&status=eq.present&select=mode');
+    const set=new Set((r||[]).map(x=>x.mode||'offline'));
+    if(!set.size)return;
+    const m=set.size>1?'both':[...set][0];
+    await dbPatch('students?id=eq.'+sid,{auto_mode:m});
+    const st=(window._stus||[]).find(x=>String(x.id)===String(sid));if(st)st.auto_mode=m;
+  }catch(e){console.error('syncAutoMode failed:',e);}
 }
 function stuRowHTML(s,i){
   const admin=isAdminMe(),locked=s.edit_locked===true;
@@ -2533,21 +2629,22 @@ function stuRowHTML(s,i){
     <td><div class="flex gap-2 flex-wrap">${edit} ${stuStatusBtn(s)} ${del}</div></td>
   </tr>`;
 }
-function stuGroupHTML(title,color,list){
-  if(!list.length)return `<div class="mt-3" style="font-weight:800;color:${color};margin:14px 0 6px;">${title} (0)</div><div class="empty"><p>कोई विद्यार्थी नहीं।</p></div>`;
-  return `<div style="font-weight:800;color:${color};margin:14px 0 6px;">${title} (${list.length})</div>
+function stuGroupHTML(m,list){
+  const x=MODE_META[m],title=x.ic+' '+x.t+' विद्यार्थी';
+  if(!list.length)return `<div style="font-weight:800;color:${x.c};margin:14px 0 6px;">${title} (0)</div><div class="empty"><p>कोई विद्यार्थी नहीं।</p></div>`;
+  return `<div style="font-weight:800;color:${x.c};margin:14px 0 6px;">${title} (${list.length})</div>
     <div class="table-wrap"><table>
       <thead><tr><th>#</th><th>नाम</th><th>पिता (📱)</th><th>माता (📱)</th><th>जन्म तिथि</th><th>कक्षा</th><th>गोत्र</th><th>Blood Group</th><th>Email</th><th>प्रवेश तिथि</th><th>कार्य</th></tr></thead>
       <tbody>${list.map(stuRowHTML).join('')}</tbody>
     </table></div>`;
 }
 function stuListHTML(all){
-  const off=all.filter(x=>!isOnlineStu(x)),on=all.filter(isOnlineStu),f=window._stuFilter||'all';
+  const f=window._stuFilter||'all';
   if(!all.length)return '<div class="empty"><div>👦</div><p>कोई विद्यार्थी नहीं।</p></div>';
+  const by={offline:[],online:[],both:[]};all.forEach(x=>by[stuMode(x)].push(x));
   const tab=(k,label)=>`<button class="btn ${f===k?'btn-gold':'btn-ghost'} btn-sm" onclick="setStuFilter('${k}')">${label}</button>`;
-  return `<div class="flex gap-2 flex-wrap mb-2">${tab('all','सभी ('+all.length+')')}${tab('offline','🏫 ऑफलाइन ('+off.length+')')}${tab('online','🌐 ऑनलाइन ('+on.length+')')}</div>`
-    +(f!=='online'?stuGroupHTML('🏫 ऑफलाइन विद्यार्थी','#166534',off):'')
-    +(f!=='offline'?stuGroupHTML('🌐 ऑनलाइन विद्यार्थी','#1d4ed8',on):'');
+  return `<div class="flex gap-2 flex-wrap mb-2">${tab('all','सभी ('+all.length+')')}${MODE_ORDER.map(m=>tab(m,MODE_META[m].ic+' '+(m==='both'?'दोनों':MODE_META[m].t)+' ('+by[m].length+')')).join('')}</div>`
+    +MODE_ORDER.filter(m=>f==='all'||f===m).map(m=>stuGroupHTML(m,by[m])).join('');
 }
 function setStuFilter(f){
   window._stuFilter=f;
@@ -2573,6 +2670,7 @@ async function unlockStudent(id){
 }
 
 function mEditStudent(s){
+  window._dupSkip=false;
   if(!isAdminMe()&&s.edit_locked===true){toast('🔒 यह रिकॉर्ड Lock है। बदलने के लिए Admin से संपर्क करें।');return;}
   openModal(`
     <h3>✏️ विद्यार्थी संपादन</h3>
@@ -2604,6 +2702,7 @@ function mEditStudent(s){
       <div class="form-group"><label>प्रवेश तिथि</label><input type="date" id="esjd" value="${s.joining_date||''}"></div>
     </div>
     <div class="form-group"><label>पता</label><input type="text" id="esa" value="${s.address||''}"></div>
+    <div class="form-group"><label>🎓 कक्षा का तरीका</label>${modeSelectHTML('esmode',s.mode_override||'',true)}<small style="font-size:11px;color:#94a3b8;">अभी लागू: ${MODE_META[stuMode(s)].ic} ${MODE_META[stuMode(s)].t}${s.mode_override?' (हाथ से चुना)':' (ऑटो)'}</small></div>
     <div id="eserr"></div>
     <div class="flex gap-3 mt-3">
       <button class="btn btn-gold btn-w" onclick="doEditStudent('${s.id}')">सहेजें</button>
@@ -2613,10 +2712,18 @@ function mEditStudent(s){
 
 async function doEditStudent(id){
   const sal=g('ess'),name=g('esn'),fn=g('esfn'),fp=g('esfp'),mn=g('esmn'),mp=g('esmp'),
-    dob=g('esd'),cls=g('esc'),gotra=g('esg'),bg=g('esbg'),email=g('ese'),jd=g('esjd'),adr=g('esa');
+    dob=g('esd'),cls=g('esc'),gotra=g('esg'),bg=g('esbg'),email=g('ese'),jd=g('esjd'),adr=g('esa'),emode=g('esmode');
   if(!name){merr('eserr','नाम आवश्यक।');return;}
   const admin=isAdminMe();
   try{
+    // warn only if an identity field was changed, and it now matches ANOTHER student
+    const _old=(window._stus||[]).find(x=>String(x.id)===String(id))||{};
+    const _changed=_dn(_old.name)!==_dn(name)||_dp(_old.father_phone)!==_dp(fp)||_dp(_old.mother_phone)!==_dp(mp)||(_old.dob||'')!==(dob||'')||_dn(_old.father_name)!==_dn(fn);
+    if(_changed&&!window._dupSkip){
+      const dups=await findStudentDuplicates({name,father_name:fn,father_phone:fp,mother_phone:mp,dob},id);
+      if(dups.length){document.getElementById('eserr').innerHTML=dupBoxHTML(dups,"doEditStudent('"+id+"')");return;}
+    }
+    window._dupSkip=false;
     if(!admin){
       // re-check the live record so a stale screen cannot edit a locked student
       const cur=await dbGet('students?id=eq.'+id+'&select=edit_locked&limit=1');
@@ -2627,7 +2734,8 @@ async function doEditStudent(id){
       father_name:fn||null,father_phone:fp||null,
       mother_name:mn||null,mother_phone:mp||null,
       dob:dob||null,class:cls||null,gotra:gotra||null,blood_group:bg||null,
-      email:email||null,joining_date:jd||null,address:adr||null
+      email:email||null,joining_date:jd||null,address:adr||null,
+      mode_override:emode||null
     };
     if(!admin)body.edit_locked=true; // teacher's one edit is used up
     await dbPatch('students?id=eq.'+id+(admin?'':'&edit_locked=is.false'),body);
@@ -3008,6 +3116,7 @@ async function createOnlineClass(){
   try{
     const res=await onlineCall('online_create',{title,start_at:startAt.toISOString(),duration_minutes:duration});
     document.getElementById('onlineTitle').value='';
+    if(ME?.role==='teacher'&&ME.data&&ME.data.auto_mode!=='both'){try{await dbPatch('teachers?id=eq.'+ME.data.id,{auto_mode:'both'});ME.data.auto_mode='both';saveMe(ME);}catch(e){console.error('teacher auto_mode failed:',e);}}
     await loadOnlineClasses('onlineTeacherList');
     if(res.class?.join_url)onlineRenderCreatedLink('onlineTeacherMsg',res.class);
   }catch(e){onlineMsg('onlineTeacherMsg','err',e.message);}
