@@ -540,7 +540,7 @@ body.mode-landing .app-main{max-width:1560px;padding:18px;}
   </div>
 </header>
 <main class="app-main" id="appMain"><div class="spinner"></div></main>
-<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v18</div></footer>
+<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v19</div></footer>
 <div class="modal-bg hidden" id="modalBg"><div class="modal" id="modalBox"></div></div>
 
 <script src="config.js"></script>
@@ -1243,6 +1243,7 @@ async function showAdmin(){
       dbGet('students?order=name'),
       dbGet('admin_config?limit=1')
     ]);
+    window._stus=students||[];
     const tc=teachers?.length||0,sc=(students||[]).filter(x=>x.is_active!==false).length;
     const acAtt=cfg?.[0]?.attendance_award_count??cfg?.[0]?.award_count??2;
     const acPerf=cfg?.[0]?.performance_award_count??cfg?.[0]?.award_count??2;
@@ -1289,22 +1290,11 @@ async function showAdmin(){
       </div>
 
       <div id="ap-s" class="panel-glass hidden">
-        <div class="alert alert-info mb-3">सभी शिक्षकों को ये विद्यार्थी दिखते हैं — साझा कक्षा।</div>
-        ${!(students&&students.length)?'<div class="empty"><div>👦</div><p>कोई विद्यार्थी नहीं।</p></div>':`
-        <div class="table-wrap"><table>
-          <thead><tr><th>#</th><th>नाम</th><th>पिता</th><th>माता</th><th>कक्षा</th><th>गोत्र</th><th>Blood Group</th><th>Email</th><th>स्थिति</th></tr></thead>
-          <tbody>${students.map((s,i)=>`<tr style="${s.is_active===false?'opacity:.55;':''}">
-            <td>${i+1}</td>
-            <td><b>${s.salutation} ${s.name}</b></td>
-            <td>${s.father_name||'-'}${s.father_phone?' ('+s.father_phone+')':''}</td>
-            <td>${s.mother_name||'-'}${s.mother_phone?' ('+s.mother_phone+')':''}</td>
-            <td>${s.class||'-'}</td>
-            <td>${s.gotra||'-'}</td>
-            <td>${s.blood_group||'-'}</td>
-            <td>${s.email||'-'}</td>
-            <td>${stuStatusBtn(s)}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>`}
+        <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
+          <div class="section-title" style="margin:0;">${tx('n_students')}</div>
+        </div>
+        <div class="alert alert-info mb-3" style="padding:8px 12px;font-size:12px;">ℹ️ Admin: संपादन (कभी भी), 🔓 Unlock और 🗑️ हटाना केवल आपके पास है। शिक्षक हर विद्यार्थी को सिर्फ़ एक बार संपादित कर सकते हैं।</div>
+        <div id="stuListBox">${stuListHTML(students||[])}</div>
       </div>
 
       <div id="ap-aw" class="panel-glass hidden">
@@ -2086,28 +2076,8 @@ async function showTeacher(){
           <div class="section-title" style="margin:0;">${tx('n_students')}</div>
           <button class="btn btn-gold btn-sm" onclick="mAddStudent()">+ विद्यार्थी जोड़ें</button>
         </div>
-        <div class="alert alert-info mb-3" style="padding:8px 12px;font-size:12px;">ℹ️ सभी शिक्षकों को ये विद्यार्थी दिखते हैं।</div>
-        ${!window._stus.length?'<div class="empty"><div>👦</div><p>कोई विद्यार्थी नहीं।</p></div>':`
-        <div class="table-wrap"><table>
-          <thead><tr><th>#</th><th>नाम</th><th>पिता (📱)</th><th>माता (📱)</th><th>जन्म तिथि</th><th>कक्षा</th><th>गोत्र</th><th>Blood Group</th><th>Email</th><th>प्रवेश तिथि</th><th>कार्य</th></tr></thead>
-          <tbody>${window._stus.map((s,i)=>`<tr style="${s.is_active===false?'opacity:.55;':''}">
-            <td>${i+1}</td>
-            <td><b>${s.salutation} ${s.name}</b></td>
-            <td>${s.father_name||'-'}${s.father_phone?' ('+s.father_phone+')':''}</td>
-            <td>${s.mother_name||'-'}${s.mother_phone?' ('+s.mother_phone+')':''}</td>
-            <td>${fmtDate(s.dob)}</td>
-            <td>${s.class||'-'}</td>
-            <td>${s.gotra||'-'}</td>
-            <td>${s.blood_group||'-'}</td>
-            <td>${s.email||'-'}</td>
-            <td>${s.joining_date?fmtDate(s.joining_date):'-'}</td>
-            <td><div class="flex gap-2">
-              <button class="btn btn-sky btn-sm" onclick='mEditStudent(${JSON.stringify(s)})'>✏️</button>
-              ${stuStatusBtn(s)}
-              <button class="btn btn-red btn-sm" onclick="delStudent('${s.id}','${s.name}')">🗑️</button>
-            </div></td>
-          </tr>`).join('')}</tbody>
-        </table></div>`}
+        <div class="alert alert-info mb-3" style="padding:8px 12px;font-size:12px;">ℹ️ सभी शिक्षकों को ये विद्यार्थी दिखते हैं। हर विद्यार्थी का डेटा आप <b>एक बार</b> संपादित कर सकते हैं, फिर 🔒 Lock हो जाता है (Unlock केवल Admin कर सकता है)। विद्यार्थी हटाने का अधिकार केवल Admin के पास है।</div>
+        <div id="stuListBox">${stuListHTML(window._stus)}</div>
       </div>
 
       <div id="tp-live" class="panel-glass hidden">
@@ -2274,7 +2244,11 @@ async function loadMergedSheet(cdId,date,keep){
       <div style="font-size:12px;color:#64748b;margin-bottom:12px;">🔒 पहला = उपस्थिति Lock | 🔒 दूसरा = रेटिंग Lock (बटन के बाद, स्टार्स से पहले) | ★1=कमज़ोर ★5=श्रेष्ठ | पहले उपस्थित दर्ज करें, तभी रेटिंग दी जा सकती है</div>
       <div id="mMsg-${cdId}" class="mb-3"></div>
       <div id="photoBox-${cdId}" class="mb-3"></div>
-      ${stu.map((s,i)=>{
+      ${[...stu.filter(x=>x.source!=='online'),...stu.filter(x=>x.source==='online')].map((s,i,_ord)=>{
+        const _on=s.source==='online';
+        const _first=i===0||((_ord[i-1].source==='online')!==_on);
+        const _num=_on?_ord.filter(x=>x.source==='online').indexOf(s)+1:i+1;
+        const _hdr=_first?`<div style="font-weight:800;color:${_on?'#1d4ed8':'#166534'};margin:14px 0 6px;">${_on?'🌐 ऑनलाइन विद्यार्थी':'🏫 ऑफलाइन विद्यार्थी'}</div>`:'';
         const arec=am[s.id];
         const alocked=arec?.locked&&arec?.edited_once;
         const isPresent=arec?.status==='present';
@@ -2290,8 +2264,8 @@ async function loadMergedSheet(cdId,date,keep){
         const prec=pm[s.id];
         const plocked=prec?.locked&&prec?.edited_once;
         const pdisabled=plocked||!isPresent;
-        return `<div class="att-row" style="flex-wrap:wrap;align-items:flex-start;">
-          <div class="att-name" style="width:100%;">${i+1}. ${s.salutation} ${s.name}</div>
+        return `${_hdr}<div class="att-row" style="flex-wrap:wrap;align-items:flex-start;">
+          <div class="att-name" style="width:100%;">${_num}. ${s.salutation} ${s.name}</div>
           <button id="ap-${cdId}-${s.id}"
             onclick="${alocked?`showLockMsg('mMsg-${cdId}')`:`markAtt('${s.id}','present','${date}','${my}','${cdId}')`}"
             style="width:38px;height:38px;border-radius:8px;cursor:${alocked?'not-allowed':'pointer'};font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;position:relative;transition:all .15s;${pStyle}">✓</button>
@@ -2527,9 +2501,82 @@ async function doAddStudent(){
   }catch(e){merr('serr','Error: '+e.message);}
 }
 
+// ── Offline / Online student separation + one-time teacher edit lock ──
+const isAdminMe=()=>ME&&ME.role==='admin';
+const isOnlineStu=s=>s&&s.source==='online';
+window._stuFilter=window._stuFilter||'all';
+function srcBadge(s){
+  return isOnlineStu(s)
+    ? '<span class="wa-badge" style="background:#dbeafe;color:#1d4ed8;">🌐 ऑनलाइन</span>'
+    : '<span class="wa-badge" style="background:#dcfce7;color:#166534;">🏫 ऑफलाइन</span>';
+}
+function stuRowHTML(s,i){
+  const admin=isAdminMe(),locked=s.edit_locked===true;
+  let edit;
+  if(admin)edit=`<button class="btn btn-sky btn-sm" title="संपादन" onclick="mEditStudentById('${s.id}')">✏️</button>`
+    +(locked?` <button class="btn btn-gold btn-sm" title="Lock खोलें ताकि शिक्षक फिर संपादित कर सके" onclick="unlockStudent('${s.id}')">🔓 Unlock</button>`:'');
+  else edit=locked
+    ?`<button class="btn btn-ghost btn-sm" style="opacity:.7;" title="Lock — बदलाव के लिए Admin से संपर्क करें" onclick="toast('🔒 यह रिकॉर्ड Lock है। बदलने के लिए Admin से संपर्क करें।')">🔒 Locked</button>`
+    :`<button class="btn btn-sky btn-sm" title="एक बार संपादन" onclick="mEditStudentById('${s.id}')">✏️</button>`;
+  const del=admin?`<button class="btn btn-red btn-sm" onclick="delStudent('${s.id}',decodeURIComponent('${encodeURIComponent(s.name||'')}'))">🗑️</button>`:'';
+  return `<tr style="${s.is_active===false?'opacity:.55;':''}">
+    <td>${i+1}</td>
+    <td><b>${esc((s.salutation||'')+' '+(s.name||''))}</b>${locked&&admin?' <span class="locked-tag" title="शिक्षक का संपादन Lock">🔒</span>':''}</td>
+    <td>${esc(s.father_name||'-')}${s.father_phone?' ('+esc(s.father_phone)+')':''}</td>
+    <td>${esc(s.mother_name||'-')}${s.mother_phone?' ('+esc(s.mother_phone)+')':''}</td>
+    <td>${fmtDate(s.dob)}</td>
+    <td>${esc(s.class||'-')}</td>
+    <td>${esc(s.gotra||'-')}</td>
+    <td>${esc(s.blood_group||'-')}</td>
+    <td>${esc(s.email||'-')}</td>
+    <td>${s.joining_date?fmtDate(s.joining_date):'-'}</td>
+    <td><div class="flex gap-2 flex-wrap">${edit} ${stuStatusBtn(s)} ${del}</div></td>
+  </tr>`;
+}
+function stuGroupHTML(title,color,list){
+  if(!list.length)return `<div class="mt-3" style="font-weight:800;color:${color};margin:14px 0 6px;">${title} (0)</div><div class="empty"><p>कोई विद्यार्थी नहीं।</p></div>`;
+  return `<div style="font-weight:800;color:${color};margin:14px 0 6px;">${title} (${list.length})</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>नाम</th><th>पिता (📱)</th><th>माता (📱)</th><th>जन्म तिथि</th><th>कक्षा</th><th>गोत्र</th><th>Blood Group</th><th>Email</th><th>प्रवेश तिथि</th><th>कार्य</th></tr></thead>
+      <tbody>${list.map(stuRowHTML).join('')}</tbody>
+    </table></div>`;
+}
+function stuListHTML(all){
+  const off=all.filter(x=>!isOnlineStu(x)),on=all.filter(isOnlineStu),f=window._stuFilter||'all';
+  if(!all.length)return '<div class="empty"><div>👦</div><p>कोई विद्यार्थी नहीं।</p></div>';
+  const tab=(k,label)=>`<button class="btn ${f===k?'btn-gold':'btn-ghost'} btn-sm" onclick="setStuFilter('${k}')">${label}</button>`;
+  return `<div class="flex gap-2 flex-wrap mb-2">${tab('all','सभी ('+all.length+')')}${tab('offline','🏫 ऑफलाइन ('+off.length+')')}${tab('online','🌐 ऑनलाइन ('+on.length+')')}</div>`
+    +(f!=='online'?stuGroupHTML('🏫 ऑफलाइन विद्यार्थी','#166534',off):'')
+    +(f!=='offline'?stuGroupHTML('🌐 ऑनलाइन विद्यार्थी','#1d4ed8',on):'');
+}
+function setStuFilter(f){
+  window._stuFilter=f;
+  const el=document.getElementById('stuListBox');
+  if(el)el.innerHTML=stuListHTML(window._stus||[]);
+}
+async function refreshStudentViews(){
+  if(isAdminMe()){await showAdmin();atab('s');}else{await showTeacher();}
+}
+function mEditStudentById(id){
+  const s=(window._stus||[]).find(x=>String(x.id)===String(id));
+  if(!s){toast('विद्यार्थी नहीं मिला — पेज refresh करें।');return;}
+  mEditStudent(s);
+}
+async function unlockStudent(id){
+  if(!isAdminMe()){toast('केवल Admin Unlock कर सकता है।');return;}
+  const s=(window._stus||[]).find(x=>String(x.id)===String(id));
+  if(!confirm(`"${s?s.name:''}" का संपादन Unlock करें?\n\nशिक्षक इसे एक बार फिर संपादित कर सकेगा।`))return;
+  try{await dbPatch('students?id=eq.'+id,{edit_locked:false});}
+  catch(e){toast('Error: '+e.message);return;}
+  toast('🔓 Unlock हो गया');
+  await refreshStudentViews();
+}
+
 function mEditStudent(s){
+  if(!isAdminMe()&&s.edit_locked===true){toast('🔒 यह रिकॉर्ड Lock है। बदलने के लिए Admin से संपर्क करें।');return;}
   openModal(`
     <h3>✏️ विद्यार्थी संपादन</h3>
+    ${isAdminMe()?'':'<div class="alert alert-info mb-3" style="padding:8px 12px;font-size:12px;">⚠️ आप इस विद्यार्थी का डेटा केवल <b>एक बार</b> बदल सकते हैं। सहेजने के बाद रिकॉर्ड Lock हो जाएगा; दोबारा बदलने के लिए Admin से Unlock करवाना होगा।</div>'}
     <div class="form-row">
       <div class="form-group"><label>पद</label><select id="ess"><option ${s.salutation==='Mr'?'selected':''}>Mr</option><option ${s.salutation==='Ms'?'selected':''}>Ms</option></select></div>
       <div class="form-group"><label>नाम *</label><input type="text" id="esn" value="${s.name||''}"></div>
@@ -2568,15 +2615,25 @@ async function doEditStudent(id){
   const sal=g('ess'),name=g('esn'),fn=g('esfn'),fp=g('esfp'),mn=g('esmn'),mp=g('esmp'),
     dob=g('esd'),cls=g('esc'),gotra=g('esg'),bg=g('esbg'),email=g('ese'),jd=g('esjd'),adr=g('esa');
   if(!name){merr('eserr','नाम आवश्यक।');return;}
+  const admin=isAdminMe();
   try{
-    await dbPatch('students?id=eq.'+id,{
+    if(!admin){
+      // re-check the live record so a stale screen cannot edit a locked student
+      const cur=await dbGet('students?id=eq.'+id+'&select=edit_locked&limit=1');
+      if(cur&&cur[0]&&cur[0].edit_locked===true){merr('eserr','🔒 यह रिकॉर्ड Lock हो चुका है। बदलने के लिए Admin से संपर्क करें।');return;}
+    }
+    const body={
       salutation:sal,name,
       father_name:fn||null,father_phone:fp||null,
       mother_name:mn||null,mother_phone:mp||null,
       dob:dob||null,class:cls||null,gotra:gotra||null,blood_group:bg||null,
       email:email||null,joining_date:jd||null,address:adr||null
-    });
-    closeModal();showTeacher();
+    };
+    if(!admin)body.edit_locked=true; // teacher's one edit is used up
+    await dbPatch('students?id=eq.'+id+(admin?'':'&edit_locked=is.false'),body);
+    closeModal();
+    if(!admin)toast('✅ सहेजा गया — रिकॉर्ड अब Lock है');
+    await refreshStudentViews();
   }catch(e){merr('eserr','Error: '+e.message);}
 }
 
@@ -2604,6 +2661,7 @@ async function waDeactivate(id,encName){
 }
 
 async function delStudent(id,name){
+  if(!isAdminMe()){toast('🚫 विद्यार्थी हटाने का अधिकार केवल Admin के पास है।');return;}
   try{
     // If the student has any attendance / rating / award data, do NOT delete — only Inactive is allowed
     const [att,perf,awd]=await Promise.all([
@@ -2618,7 +2676,7 @@ async function delStudent(id,name){
     if(!confirm(`"${name}" को हटाएं?`))return;
     await dbDelete('students?id=eq.'+id);
     toast('🗑️ विद्यार्थी हटाया गया');
-    showTeacher();
+    await refreshStudentViews();
   }catch(e){toast('Error: '+e.message+' — हटाने की जगह "Inactive करें" उपयोग करें।');}
 }
 
