@@ -540,7 +540,7 @@ body.mode-landing .app-main{max-width:1560px;padding:18px;}
   </div>
 </header>
 <main class="app-main" id="appMain"><div class="spinner"></div></main>
-<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v20</div></footer>
+<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v21</div></footer>
 <div class="modal-bg hidden" id="modalBg"><div class="modal" id="modalBox"></div></div>
 
 <script src="config.js"></script>
@@ -2614,6 +2614,7 @@ function stuRowHTML(s,i){
   else edit=locked
     ?`<button class="btn btn-ghost btn-sm" style="opacity:.7;" title="Lock — बदलाव के लिए Admin से संपर्क करें" onclick="toast('🔒 यह रिकॉर्ड Lock है। बदलने के लिए Admin से संपर्क करें।')">🔒 Locked</button>`
     :`<button class="btn btn-sky btn-sm" title="एक बार संपादन" onclick="mEditStudentById('${s.id}')">✏️</button>`;
+  const merge=admin?`<button class="btn btn-sky btn-sm" title="डुप्लीकेट एंट्री को दूसरी एंट्री में मिलाएँ (उपस्थिति/रेटिंग भी साथ जाएगी)" onclick="mergeStudentModal('${s.id}')">🔀 Merge</button>`:'';
   const del=admin?`<button class="btn btn-red btn-sm" onclick="delStudent('${s.id}',decodeURIComponent('${encodeURIComponent(s.name||'')}'))">🗑️</button>`:'';
   return `<tr style="${s.is_active===false?'opacity:.55;':''}">
     <td>${i+1}</td>
@@ -2626,7 +2627,7 @@ function stuRowHTML(s,i){
     <td>${esc(s.blood_group||'-')}</td>
     <td>${esc(s.email||'-')}</td>
     <td>${s.joining_date?fmtDate(s.joining_date):'-'}</td>
-    <td><div class="flex gap-2 flex-wrap">${edit} ${stuStatusBtn(s)} ${del}</div></td>
+    <td><div class="flex gap-2 flex-wrap">${edit} ${stuStatusBtn(s)} ${merge} ${del}</div></td>
   </tr>`;
 }
 function stuGroupHTML(m,list){
@@ -2768,6 +2769,75 @@ async function waDeactivate(id,encName){
   waBuildRecipients();waRenderList();
 }
 
+// ── Merge a duplicate student into the correct entry (Admin only) ──
+function mergeStudentModal(dupId){
+  if(!isAdminMe()){toast('🚫 Merge का अधिकार केवल Admin के पास है।');return;}
+  const all=window._stus||[];
+  const dup=all.find(x=>String(x.id)===String(dupId));
+  if(!dup){toast('विद्यार्थी नहीं मिला — पेज refresh करें।');return;}
+  const dn=_dn(dup.name);
+  const others=all.filter(x=>String(x.id)!==String(dupId));
+  const score=o=>{const n=_dn(o.name);let sc=0;if(n===dn)sc+=3;else if(dn&&(n.includes(dn)||dn.includes(n)))sc+=2;
+    if(dup.dob&&o.dob===dup.dob)sc+=2;
+    const p=[_dp(dup.father_phone),_dp(dup.mother_phone)].filter(x=>x.length===10),q=[_dp(o.father_phone),_dp(o.mother_phone)];
+    if(p.some(x=>q.includes(x)))sc+=2;return sc;};
+  others.sort((a,b)=>score(b)-score(a)||String(a.name).localeCompare(String(b.name)));
+  const opt=o=>`<option value="${o.id}">${score(o)>0?'⭐ ':''}${esc((o.salutation||'')+' '+o.name)} — पिता: ${esc(o.father_name||'-')}, जन्म: ${o.dob?fmtDate(o.dob):'-'}, कक्षा: ${esc(o.class||'-')}${o.is_active===false?' (Inactive)':''}</option>`;
+  openModal(`
+    <h3>🔀 डुप्लीकेट Merge करें</h3>
+    <div class="alert alert-info mb-3" style="font-size:13px;">
+      <b>यह एंट्री हटेगी:</b> ${esc((dup.salutation||'')+' '+dup.name)} — पिता: ${esc(dup.father_name||'-')}, जन्म: ${dup.dob?fmtDate(dup.dob):'-'}, कक्षा: ${esc(dup.class||'-')}
+    </div>
+    <div class="form-group"><label>इस एंट्री को किसमें मिलाना है? (जो एंट्री रखनी है वह चुनें) — ⭐ = मिलती-जुलती एंट्री</label>
+      <select id="mgKeep">${others.map(opt).join('')}</select></div>
+    <div style="font-size:12px;color:#475569;margin:6px 0 10px;line-height:1.5;">
+      • इस एंट्री की उपस्थिति, रेटिंग और पुरस्कार चुनी हुई एंट्री में चले जाएँगे।<br>
+      • अगर एक ही कक्षा-तारीख दोनों में भरी है तो <b>चुनी हुई (रखी जाने वाली) एंट्री</b> का रिकॉर्ड ही रहेगा।<br>
+      • रखी जाने वाली एंट्री के खाली खाने (जैसे कक्षा, email, गोत्र) इस एंट्री से भर दिए जाएँगे।<br>
+      • यह वापस नहीं हो सकता — पहले Supabase का backup रखें।
+    </div>
+    <div id="mgErr"></div>
+    <div class="flex gap-3 mt-3">
+      <button class="btn btn-red btn-w" onclick="doMergeStudent('${dupId}')">🔀 Merge करके यह एंट्री हटाएँ</button>
+      <button class="btn btn-ghost" onclick="closeModal()">रद्द</button>
+    </div>`);
+}
+async function doMergeStudent(dupId){
+  const keepId=g('mgKeep');
+  if(!keepId||String(keepId)===String(dupId)){merr('mgErr','सही एंट्री चुनें।');return;}
+  const all=window._stus||[];
+  const dup=all.find(x=>String(x.id)===String(dupId)),keep=all.find(x=>String(x.id)===String(keepId));
+  if(!dup||!keep){merr('mgErr','एंट्री नहीं मिली — पेज refresh करें।');return;}
+  if(!confirm(`"${dup.name}" को "${keep.name}" में Merge करें?\n\n"${dup.name}" की एंट्री हट जाएगी और उसका सारा डेटा "${keep.name}" में चला जाएगा।`))return;
+  const box=document.getElementById('mgErr');
+  try{
+    if(box)box.innerHTML='<div class="alert alert-info">⏳ Merge हो रहा है, कृपया रुकें...</div>';
+    const q=(t,id,sel)=>dbGet(t+'?student_id=eq.'+id+'&select='+sel);
+    const [dA,dP,dW,kA,kP,kW]=await Promise.all([
+      q('attendance',dupId,'id,class_date_id'),q('performance',dupId,'id,class_date_id'),q('monthly_awards',dupId,'id,month_year,award_type'),
+      q('attendance',keepId,'id,class_date_id'),q('performance',keepId,'id,class_date_id'),q('monthly_awards',keepId,'id,month_year,award_type')
+    ]);
+    let moved=0,dropped=0;
+    const kAs=new Set((kA||[]).map(r=>String(r.class_date_id))),kPs=new Set((kP||[]).map(r=>String(r.class_date_id))),kWs=new Set((kW||[]).map(r=>r.month_year+'|'+r.award_type));
+    for(const r of (dA||[])){ if(kAs.has(String(r.class_date_id))){await dbDelete('attendance?id=eq.'+r.id);dropped++;} else {await dbPatch('attendance?id=eq.'+r.id,{student_id:keepId});moved++;} }
+    for(const r of (dP||[])){ if(kPs.has(String(r.class_date_id))){await dbDelete('performance?id=eq.'+r.id);dropped++;} else {await dbPatch('performance?id=eq.'+r.id,{student_id:keepId});moved++;} }
+    for(const r of (dW||[])){ if(kWs.has(r.month_year+'|'+r.award_type)){await dbDelete('monthly_awards?id=eq.'+r.id);dropped++;} else {await dbPatch('monthly_awards?id=eq.'+r.id,{student_id:keepId});moved++;} }
+    // fill blanks of the kept entry from the duplicate
+    const blank=(v,isName)=>isName?_dn(v)==='':String(v==null?'':v).trim()==='';
+    const fill={};
+    [['father_name',1],['mother_name',1],['father_phone',0],['mother_phone',0],['dob',0],['class',0],['gotra',0],['blood_group',0],['email',0],['address',0]].forEach(([f,nm])=>{
+      if(blank(keep[f],nm)&&!blank(dup[f],nm))fill[f]=dup[f];
+    });
+    if(dup.joining_date&&(!keep.joining_date||dup.joining_date<keep.joining_date))fill.joining_date=dup.joining_date;
+    if(Object.keys(fill).length)await dbPatch('students?id=eq.'+keepId,fill);
+    await dbDelete('students?id=eq.'+dupId);
+    await syncAutoMode(keepId);
+    closeModal();
+    toast(`✅ Merge हो गया (${moved} रिकॉर्ड जुड़े${dropped?', '+dropped+' दोहराव हटे':''})`,3500);
+    await refreshStudentViews();
+  }catch(e){merr('mgErr','Error: '+e.message+' — दोबारा Merge दबा सकते हैं (पहले का काम सुरक्षित है)।');}
+}
+
 async function delStudent(id,name){
   if(!isAdminMe()){toast('🚫 विद्यार्थी हटाने का अधिकार केवल Admin के पास है।');return;}
   try{
@@ -2778,7 +2848,7 @@ async function delStudent(id,name){
       dbGet('monthly_awards?student_id=eq.'+id+'&select=id&limit=1')
     ]);
     if((att&&att.length)||(perf&&perf.length)||(awd&&awd.length)){
-      alert(`❌ "${name}" का उपस्थिति/रेटिंग डेटा मौजूद है, इसलिए इसे हटाया नहीं जा सकता।\n\nरिकॉर्ड सुरक्षित रखने के लिए "Inactive करें" उपयोग करें।\n(डुप्लीकेट हो तो वही रखें जिसमें डेटा है, और खाली वाला हटाएं।)`);
+      if(confirm(`"${name}" का उपस्थिति/रेटिंग/पुरस्कार डेटा मौजूद है, इसलिए सीधे नहीं हटाया जा सकता।\n\nअगर यह किसी और एंट्री का डुप्लीकेट है तो इसे उस एंट्री में Merge कर सकते हैं — सारा डेटा सही एंट्री में चला जाएगा और यह एंट्री हट जाएगी।\n\nMerge करना है? (नहीं तो "Inactive करें" उपयोग करें)`))mergeStudentModal(id);
       return;
     }
     if(!confirm(`"${name}" को हटाएं?`))return;
