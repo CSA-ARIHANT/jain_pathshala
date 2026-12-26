@@ -546,7 +546,7 @@ html.dark .pv p{color:#c9e2fa!important}
   </div>
 </header>
 <main class="app-main" id="appMain"><div class="spinner"></div></main>
-<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v26</div></footer>
+<footer class="app-footer"><div id="ftAddr">🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏</div><div style="margin-top:6px;font-size:13px;"><a id="ftPanchang" href="https://csa-arihant.github.io/jain-panchang/" target="_blank" rel="noopener">जैन पंचांग के लिए क्लिक करें</a></div><div id="ftCopy" style="margin-top:6px;font-size:12px;opacity:.8;"></div><div style="margin-top:4px;font-size:10px;opacity:.55;">v27</div></footer>
 <div class="modal-bg hidden" id="modalBg"><div class="modal" id="modalBox"></div></div>
 
 <script src="config.js"></script>
@@ -629,7 +629,7 @@ const TX={
   copy:'© {y} श्री अरिहन्त विकास समिति. सर्वाधिकार सुरक्षित.',panchang_link:'जैन पंचांग के लिए क्लिक करें',
   addr_line:'🙏 श्री अरिहंत विकास समिति, चन्द्र शेखर आजाद नगर, भीलवाड़ा, राजस्थान 🙏',
   n_dash:'डैशबोर्ड',n_students:'विद्यार्थी',n_teachers:'शिक्षक',n_awcount:'पुरस्कार संख्या',n_monthly:'मासिक पुरस्कार',n_settings:'सेटिंग्स / Reset',n_pin:'PIN बदलें',n_poster:'पोस्टर',n_logout:'लॉगआउट',n_att:'उपस्थिति व रेटिंग',n_rank:'रैंकिंग',n_mypin:'मेरा PIN',
-  welcome:'नमस्ते,',admin_role:'प्रशासक',teacher_role:'शिक्षक',teacher_sub:'जैन पाठशाला — साझा कक्षा',academic:'शैक्षणिक माह',
+  welcome:'जय जिनेन्द्र,',admin_role:'प्रशासक',teacher_role:'शिक्षक',teacher_sub:'जैन पाठशाला — साझा कक्षा',academic:'शैक्षणिक माह',
   t_students:'कुल विद्यार्थी',t_new:'{n} इस माह नए',t_att:'उपस्थिति (पिछली कक्षा)',t_att_today:'आज की उपस्थिति',t_att_last:'पिछली कक्षा की उपस्थिति',t_rat:'दी गई रेटिंग',t_rat_sub:'इस माह',t_teachers:'कुल शिक्षक',t_teachers_sub:'सक्रिय शिक्षक',
   recent:'हाल के विद्यार्थी',view_all:'सभी देखें',c_name:'नाम',c_age:'उम्र',c_gender:'लिंग',c_parent:'अभिभावक',c_status:'स्थिति',male:'बालक',female:'बालिका',active:'सक्रिय',inactive:'निष्क्रिय',no_students:'कोई विद्यार्थी नहीं।',
   qa_t:'शिक्षक जोड़ें',qa_t_s:'नया शिक्षक पंजीकरण',qa_s:'विद्यार्थी सूची',qa_s_s:'सभी विद्यार्थी देखें',qa_a:'पुरस्कार चुनें',qa_a_s:'मासिक विजेता',qa_w:'WhatsApp संदेश',qa_w_s:'अभिभावकों को सूचना',
@@ -644,7 +644,7 @@ const TX={
   copy:'© {y} Shri Arihant Vikas Samiti. All rights reserved.',panchang_link:'Open Jain Panchang',
   addr_line:'🙏 Shri Arihant Vikas Samiti, Chandra Shekhar Azad Nagar, Bhilwara, Rajasthan 🙏',
   n_dash:'Dashboard',n_students:'Students',n_teachers:'Teachers',n_awcount:'Award Count',n_monthly:'Monthly Awards',n_settings:'Settings / Reset',n_pin:'Change PIN',n_poster:'Poster',n_logout:'Logout',n_att:'Attendance & Ratings',n_rank:'Rankings',n_mypin:'My PIN',
-  welcome:'Welcome back,',admin_role:'Administrator',teacher_role:'Teacher',teacher_sub:'Jain Pathshala — Shared class',academic:'Academic Month',
+  welcome:'Jai Jinendra,',admin_role:'Administrator',teacher_role:'Teacher',teacher_sub:'Jain Pathshala — Shared class',academic:'Academic Month',
   t_students:'Total Students',t_new:'{n} new this month',t_att:'Last Class Attendance',t_att_today:'Attendance Today',t_att_last:'Last Class Attendance',t_rat:'Ratings Given',t_rat_sub:'this month',t_teachers:'Total Teachers',t_teachers_sub:'Active teachers',
   recent:'Recent Students',view_all:'View All',c_name:'Name',c_age:'Age',c_gender:'Gender',c_parent:'Parent Name',c_status:'Status',male:'Male',female:'Female',active:'Active',inactive:'Inactive',no_students:'No students yet.',
   qa_t:'Add Teacher',qa_t_s:'Register new teacher',qa_s:'Student List',qa_s_s:'View all students',qa_a:'Choose Awards',qa_a_s:'Monthly winners',qa_w:'WhatsApp Message',qa_w_s:'Notify parents',
@@ -1047,6 +1047,9 @@ async function loadBirthdays(targetId='birthdayDiv'){
     try{ teachers=await dbGet('teachers?select=name,salutation,dob'); }catch(e){ teachers=[]; }
 
     let html='';
+    // Share बटन सिर्फ़ Admin / Teacher पैनल में, सार्वजनिक पेज पर नहीं
+    const canShare=targetId!=='birthdayDiv';
+    if(canShare)_bdayKids=[];
     const checkPerson=(p,label)=>{
       if(!p.dob)return;
       const d=new Date(p.dob+'T00:00:00');
@@ -1054,7 +1057,8 @@ async function loadBirthdays(targetId='birthdayDiv'){
       if(mm===tMM&&dd===tDD){
         html+=`<div class="confirm-box" style="background:#fdf4ff;border-color:#e9d5ff;margin-bottom:10px;">
           <div class="ci">🎂🎉</div>
-          <p style="color:#86198f;"><b>जन्मदिन मुबारक हो!</b><br>${label} ${p.salutation} ${p.name} 🎈</p>
+          <p style="color:#86198f;"><b>🙏 जय जिनेन्द्र! जन्मदिन की मंगल कामनाएँ</b><br>${label} ${esc(bdayName(p))} 🎈</p>
+          ${canShare&&label==='विद्यार्थी'?`<button class="btn btn-green btn-sm" onclick="bdayShare(${_bdayKids.push(bdayName(p))-1})">📲 पाठशाला ग्रुप में शेयर करें</button>`:''}
         </div>`;
       } else if(mm===mMM&&dd===mDD){
         html+=`<div class="alert alert-info mb-3" style="text-align:center;">
@@ -1069,6 +1073,54 @@ async function loadBirthdays(targetId='birthdayDiv'){
     el.innerHTML=html;
 
   }catch(e){el.innerHTML='';}
+}
+
+// ── Birthday → पाठशाला WhatsApp ग्रुप ──
+let _bdayKids=[];
+function bdayName(p){return [p.salutation,p.name].filter(Boolean).join(' ');}
+function bdayMsg(name){
+  return `🙏 जय जिनेन्द्र! 🙏
+
+🎂 आज हमारी जैन पाठशाला के विद्यार्थी *${name}* का जन्मदिन है।
+
+जन्मदिन की बहुत-बहुत मंगल कामनाएँ! 🎉
+देव, शास्त्र और गुरु के प्रति आपकी श्रद्धा सदा बढ़ती रहे। आपका जीवन सम्यक् दर्शन, ज्ञान और चारित्र के मार्ग पर आगे बढ़े, और आप स्वस्थ, संस्कारी एवं यशस्वी बनें।
+
+अहिंसा परमो धर्मः 🙏
+जैन पाठशाला — श्री अरिहंत विकास समिति`;
+}
+function bdayShare(i){
+  const name=_bdayKids[i];if(!name)return;
+  openModal(`<h3 style="margin-bottom:12px;">🎂 जन्मदिन संदेश</h3>
+    <div class="form-group"><label>✍️ संदेश (चाहें तो बदलें)</label>
+      <textarea id="bdMsg" rows="10">${esc(bdayMsg(name))}</textarea></div>
+    <div class="form-group"><label>🔗 पाठशाला ग्रुप का Link (एक बार Paste करें, याद रहेगा)</label>
+      <input type="url" id="bdLink" placeholder="https://chat.whatsapp.com/xxxxxxxx" value="${esc(localStorage.getItem('jpWaGroupLink')||'')}" onchange="bdaySaveLink()"></div>
+    <div id="bdOut"></div>
+    <button class="btn btn-green btn-w" onclick="bdayOpenGroup()">👥 संदेश कॉपी करें + ग्रुप खोलें</button>
+    <button class="btn btn-sky btn-w" style="margin-top:8px;" onclick="bdaySend()">📲 संदेश सहित WhatsApp खोलें (ग्रुप चुनें)</button>
+    <button class="btn btn-ghost btn-w" style="margin-top:8px;" onclick="closeModal()">बंद करें</button>`);
+}
+function bdaySaveLink(){
+  const v=g('bdLink');
+  if(v)localStorage.setItem('jpWaGroupLink',v);else localStorage.removeItem('jpWaGroupLink');
+  const other=document.getElementById('waGLink');if(other)other.value=v;
+}
+function bdayOpenGroup(){
+  const msg=g('bdMsg'),link=g('bdLink'),out=document.getElementById('bdOut');
+  if(!/^https:\/\/chat\.whatsapp\.com\/\S+$/.test(link)){
+    out.innerHTML='<div class="alert alert-err">ग्रुप का Invite Link डालें: WhatsApp ग्रुप → Group info → Invite via link → Copy</div>';
+    return;
+  }
+  bdaySaveLink();
+  // await नहीं: वरना कुछ फ़ोन नई window रोक देते हैं
+  const copied=navigator.clipboard?navigator.clipboard.writeText(msg):Promise.reject();
+  waOpen(link);
+  copied.then(()=>{out.innerHTML='<div class="alert alert-ok">✅ संदेश कॉपी हो गया — ग्रुप में Paste करके Send दबाएँ।</div>';})
+    .catch(()=>{out.innerHTML='<div class="alert alert-warn">कॉपी नहीं हो पाया — ऊपर से संदेश चुनकर कॉपी करें।</div>';});
+}
+function bdaySend(){
+  waOpen('https://wa.me/?text='+encodeURIComponent(g('bdMsg')));
 }
 
 // ── 4. DAILY QUOTE ─────────────────────────────
